@@ -250,6 +250,7 @@ dialog input,dialog select{width:100%;font:16px inherit;font-family:inherit;padd
         <label for="s-label">Your city (short name)</label><input id="s-label" placeholder="NYC">
         <label>Places where you'd work in person or hybrid</label><div class="chips" data-chips="places" data-ph="Add a place, e.g. brooklyn"></div>
         <div class="hint">Matched against each job's location. Type a place and press Enter.</div>
+        <div class="warn" id="s-placeerr" hidden><b>Add at least one place before saving.</b> Type a city or neighborhood above, such as "Denver", and press Enter. Only want remote jobs? Turn off Hybrid and In person under <button type="button" class="link" id="s-gosetup">Work setup &amp; pay</button> instead.</div>
         <label>Places to leave out</label><div class="chips" data-chips="exclude" data-ph="Add a place to skip"></div>
         <label>Nearby towns (kept, ranked a little lower)</label><div class="chips" data-chips="nearby" data-ph="Optional"></div>
       </section>
@@ -322,7 +323,7 @@ let fits = {}, profile = "", sample = null, busy = {};
 const DEFAULT_PROFILE = "";
 // Copies made in someone else's Claude update from this public GitHub repository ("owner/name").
 const GITHUB_REPO = "TESchumer/job-tracker";
-const APP_VERSION = "e42fd51e858e";  // stamped when the app is built for GitHub
+const APP_VERSION = "aaf98a4e2249";  // stamped when the app is built for GitHub
 // the page wrapper the artifact service adds; a page that saves itself sends it too
 const SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const GH = path => `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${path}`;
@@ -862,11 +863,13 @@ const settingsFile = () => JSON.stringify({...(settings || DEFAULT_SETTINGS), re
 let onSettingsSaved = null;
 $("profOpen").onclick = () => { fillSettings(settings || DEFAULT_SETTINGS); showTab("you"); sdlg.showModal(); };
 $("pCancel").onclick = () => sdlg.close();
+$("s-gosetup").onclick = () => showTab("setup");
 $("sCancel2").onclick = () => sdlg.close();
 $("sForm").addEventListener("submit", async e => {
   e.preventDefault();
   const s = readSettings();
-  if (!s.location.keywords.length && (s.setup.hybrid || s.setup.inperson)) { showTab("loc"); $("s-msg").textContent = "Add at least one place for hybrid or in-person jobs, or turn those off under Work setup."; return; }
+  if (!s.location.keywords.length && (s.setup.hybrid || s.setup.inperson)) { showTab("loc"); $("s-placeerr").hidden = false; $("s-msg").textContent = "Not saved yet: add a place (see above)."; document.querySelector('[data-chips="places"] input')?.focus(); return; }
+  $("s-placeerr").hidden = true;
   settings = s; profile = $("p-text").value.trim(); render();
   $("sSave").textContent = "Saving…";
   if (!db) { $("sSave").textContent = "Save settings"; $("s-msg").textContent = "Not saved: this copy can't save yet (see the note at the top of the page)."; return; }

@@ -1,1 +1,1 @@
-Settings now say clearly when a copy can't save.
+Settings explain what's missing when they can't be saved.
