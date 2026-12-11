@@ -323,7 +323,7 @@ let fits = {}, profile = "", sample = null, busy = {};
 const DEFAULT_PROFILE = "";
 // Copies made in someone else's Claude update from this public GitHub repository ("owner/name").
 const GITHUB_REPO = "TESchumer/job-tracker";
-const APP_VERSION = "5736b6c11f2f";  // stamped when the app is built for GitHub
+const APP_VERSION = "db73be389def";  // stamped when the app is built for GitHub
 // the page wrapper the artifact service adds; a page that saves itself sends it too
 const SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const GH = path => `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${path}`;
@@ -1090,7 +1090,7 @@ function drawIcon() {
     } catch (e) {}  // an update that can't install now is tried again next time
   }
   // A Mac needs Apple's free command line tools for python3. If they're missing, Apple's installer window opens.
-  const MAC_TOOLS_MSG = "Your Mac needs Apple's free developer tools for Python. Click Install in the window Apple just opened, wait for it to finish (5 to 10 minutes), then click Run search now again.";
+  const MAC_TOOLS_MSG = "Your Mac needs Apple's free developer tools for Python. If Apple's install window opened, click Install. If not, open Terminal (press Cmd+Space, type Terminal), paste xcode-select --install and press Return, then click Install. Or install Python from python.org/downloads instead. When it finishes (5 to 10 minutes), click Run search now again.";
   async function macPython() {
     const r = await desktop.childProcess.exec(`cd "${await abs(folder)}" && /bin/bash -c 'for p in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do [ -x "$p" ] && "$p" -c "import sys; sys.exit(sys.version_info < (3, 9))" 2>/dev/null && { echo OK; exit 0; }; done; xcode-select -p >/dev/null 2>&1 && /usr/bin/python3 -c "import sys; sys.exit(sys.version_info < (3, 9))" 2>/dev/null && echo OK'`, {timeout: 60000}).catch(() => ({stdout: ""}));
     if (/OK/.test(r.stdout || "")) return true;

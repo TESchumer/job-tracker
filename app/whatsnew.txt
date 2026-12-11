@@ -1,1 +1,1 @@
-Places you type are kept even if you don't press Enter.
+Clearer help when a Mac needs Python.
