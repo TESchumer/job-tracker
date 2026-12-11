@@ -1,0 +1,1221 @@
+<title>Job Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a personal tool used daily
+   IDEA a trailhead board: the hunt as a route from found to offer
+   PICTURE the pipeline strip at top (Found, Saved, Applied, Interviewing, Offer) with live counts, then the list itself
+   COLOUR white ground, near-black ink, alpine blue lead, ski-patrol orange for new/actions
+   TYPE Schibsted Grotesk throughout, heavy for numbers and title
+   LAYOUT title row + pipeline strip across the top; tabs; list of job rows full width; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101214);--ink:light-dark(#15171a,#eceef0);--mut:light-dark(#5f6670,#9aa3ad);--line:light-dark(#e3e6ea,#2a2f35);--panel:light-dark(#f4f6f8,#181b1f);--blue:light-dark(#1d4ed8,#7aa2ff);--blue-soft:light-dark(#e8eefc,#1a2540);--orange:light-dark(#e2530a,#ff8a4c);--green:light-dark(#137a3e,#5fd08f);--red:light-dark(#b42318,#ff7b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sub{color:var(--mut);font-size:14px;margin-top:6px}
+.addbtn{border:none;background:var(--ink);color:var(--bg);font:600 15px inherit;font-family:inherit;padding:10px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:24px 0 8px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.st{padding:14px 16px;border-right:1px solid var(--line);cursor:pointer;background:var(--bg);text-align:left;border-top:none;border-bottom:none;border-left:none;font-family:inherit;color:var(--ink);position:relative}
+.st:last-child{border-right:none}
+.st:hover{background:var(--panel)}
+.st.on{background:var(--blue-soft)}
+.st.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--blue)}
+.st b{display:block;font-size:clamp(26px,4vw,40px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.st span{font-size:14px;color:var(--mut);font-weight:500}
+.st.offer b{color:var(--green)}
+.st.conn b{color:var(--orange)}
+.tag.c{background:var(--orange);color:#fff}
+.tag.pay{background:light-dark(#e6f4ec,#14301f);color:var(--green)}
+.tag.x{background:var(--red);color:#fff}
+.fit{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--panel);border-left:4px solid var(--mut)}
+.fit b{margin-right:6px}
+.fit.Strong{border-color:var(--green)}.fit.Strong b{color:var(--green)}
+.fit.Good{border-color:var(--blue)}.fit.Good b{color:var(--blue)}
+.fit.Stretch{border-color:var(--orange)}.fit.Stretch b{color:var(--orange)}
+.fit.Long,.fit.Poor{border-color:var(--red)}.fit.Long b,.fit.Poor b{color:var(--red)}
+.link{border:none;background:none;color:var(--blue);font:600 14px inherit;font-family:inherit;cursor:pointer;padding:0;margin-top:6px;text-decoration:underline}
+.drafts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.draft{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.draft h4{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.draft textarea{width:100%;min-height:220px;font:15px/1.5 inherit;font-family:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.profbtn{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px inherit;font-family:inherit;padding:10px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+#sdlg{max-width:920px;width:calc(100% - 24px);height:min(92vh,860px);padding:0;font-size:17px}
+#sdlg form{display:flex;flex-direction:column;height:100%}
+.s-head{padding:18px 22px 0;border-bottom:1px solid var(--line)}
+.s-titlerow{display:flex;justify-content:space-between;align-items:center}
+.s-titlerow h2{margin:0;font-size:26px}
+.s-tabs{display:flex;gap:4px;overflow-x:auto;margin-top:10px;scrollbar-width:thin}
+.s-tabs button{flex:none;border:none;background:none;color:var(--mut);font:600 16px inherit;font-family:inherit;padding:10px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.s-tabs button.on{color:var(--ink);border-bottom-color:var(--blue)}
+.s-body{flex:1;overflow-y:auto;padding:8px 22px 22px}
+#sdlg label{font-size:16px;margin:16px 0 6px}
+#sdlg input:not([type=checkbox]),#sdlg select{font-size:17px;padding:10px 12px;min-height:46px}
+#sdlg textarea{width:100%;min-height:160px;font:16px/1.5 inherit;font-family:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.s-row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
+#sdlg .hint{font-size:14px;color:var(--mut);margin-top:4px}
+.b.big{font-size:16px;padding:10px 16px;min-height:46px;margin-top:14px}
+.drop{display:flex!important;flex-direction:column;align-items:center;gap:4px;border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;margin:0!important}
+.drop b{font-size:18px}.drop span{color:var(--mut);font-size:15px;font-weight:400}
+.drop.over{border-color:var(--blue);background:var(--blue-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.chip-t{display:inline-flex;align-items:center;gap:4px;background:var(--blue-soft);color:var(--ink);border-radius:999px;padding:4px 6px 4px 12px;font-size:15px}
+.chip-t button{border:none;background:none;color:var(--mut);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:999px}
+.chip-t button:hover{color:var(--red)}
+.chips input{border:none!important;flex:1 1 160px;min-height:34px!important;padding:4px 6px!important;outline:none;background:transparent}
+.sw{display:grid;gap:10px;margin-top:6px}
+.sw label{display:flex!important;align-items:center;gap:12px;margin:0!important;font-weight:500;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw input:checked+span{background:var(--blue)}.sw input:checked+span::after{left:23px}
+.sw input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.tcard{border:1px solid var(--line);border-radius:12px;padding:12px 16px 16px;margin-top:12px;background:var(--panel)}
+.tcard .thead{display:flex;gap:10px;align-items:end}.tcard .thead>div{flex:1}
+.s-foot{display:flex;gap:8px;align-items:center;padding:12px 22px;border-top:1px solid var(--line);background:var(--bg)}
+.s-foot .hint{margin-right:auto!important}
+.s-foot .big{margin-top:0}
+@media(max-width:600px){#sdlg{height:96vh;width:calc(100% - 8px)}.s-head,.s-body,.s-foot{padding-left:14px;padding-right:14px}}
+#p-text{width:100%;min-height:160px;font:14px/1.5 inherit;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.conns{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:4px 0 20px}
+.cc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.cc h3{margin:0;font-size:18px;line-height:1.25}
+.cc .who{font-size:14px;margin-top:4px}
+.cc .cnt{font-size:14px;color:var(--mut);margin-top:6px}
+.cc .cl{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.cc a{color:var(--blue);font-weight:600;font-size:14px}
+h2.sec{font-size:18px;margin:8px 0 4px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 10px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px inherit;font-family:inherit;padding:6px 12px;border-radius:999px;cursor:pointer;min-height:36px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#q{flex:1 1 200px;font:16px inherit;font-family:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+.note{font-size:14px;color:var(--mut);margin:4px 0 8px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;padding:16px 0;border-top:1px solid var(--line);align-items:start}
+.sc{font-size:22px;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums;line-height:1.2}
+.t{font-weight:700;font-size:17px;line-height:1.3}
+.t a{color:var(--ink);text-decoration:none}.t a:hover{text-decoration:underline}
+.new{color:var(--orange);font-size:12px;font-weight:800;margin-left:8px;white-space:nowrap}
+.co{color:var(--mut);font-size:14px;margin-top:2px}
+.why{font-size:14px;margin-top:6px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--panel);margin-right:6px;white-space:nowrap}
+.tag.w{background:var(--blue-soft);color:var(--blue);white-space:normal}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.b{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px inherit;font-family:inherit;padding:7px 12px;border-radius:8px;cursor:pointer;min-height:38px;white-space:nowrap}
+.b:hover{border-color:var(--mut)}
+.b.save.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.b.apply{background:var(--blue);border-color:var(--blue);color:#fff}
+.b.quiet{color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.toast .b{min-height:32px;padding:4px 10px;flex:none}
+select.b{padding-right:8px}
+.notes{width:100%;margin-top:8px;font:14px inherit;font-family:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);resize:vertical;min-height:38px}
+.meta{font-size:13px;color:var(--mut);margin-top:6px}
+.empty{padding:48px 0;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:20px;max-width:520px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{margin:0 0 12px;font-size:22px}
+dialog label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+dialog input,dialog select{width:100%;font:16px inherit;font-family:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.dl{display:flex;gap:8px;justify-content:end;margin-top:16px}
+.runp{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0;background:var(--panel)}
+.runp-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.runp-title{font-size:clamp(20px,3vw,26px);font-weight:800;line-height:1.2}
+.runp-sub{color:var(--mut);margin-top:4px;font-size:15px}
+.pbar{height:14px;border-radius:999px;background:var(--line);overflow:hidden;margin:16px 0 10px;position:relative}
+.pbar .fill{height:100%;width:0;background:var(--blue);border-radius:999px;transition:width .5s ease}
+.pbar.ind .fill{width:35%;position:absolute;animation:slide 1.4s ease-in-out infinite}
+@keyframes slide{0%{left:-35%}100%{left:100%}}
+.runp-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:17px;font-weight:600}
+.runp-row #rp-eta{color:var(--blue)}
+.runp.done .fill{background:var(--green)}
+.runp.err .fill{background:var(--red)}
+@media (prefers-reduced-motion:reduce){.pbar .fill{transition:none}.pbar.ind .fill{animation:none;width:100%;opacity:.4}}
+/* dashboard */
+.dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:12px;margin:14px 0 4px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.tile .k{font-size:13px;color:var(--mut);font-weight:600}
+.tile .v{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .d{font-size:13px;color:var(--mut);margin-top:2px}
+.tile.chart{position:relative}
+.tile.chart svg{display:block;width:100%;height:76px;margin-top:6px;overflow:visible}
+.tile.chart .col{fill:var(--blue)}
+.tile.chart .col.z{fill:var(--line)}
+.tile.chart .hit{fill:transparent;cursor:default}
+.tile.chart .hit:hover+.col{opacity:.75}
+.tile.chart .ax{font-size:11px;fill:var(--mut);font-family:inherit}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%)}
+@media(max-width:900px){.dash{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.chart{grid-column:1/-1}}
+@media(max-width:520px){.dash{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tile{padding:10px}.tile .v{font-size:24px}.tile .k{font-size:12px}}
+/* job cards */
+.th{display:flex;gap:10px;align-items:flex-start}
+.logo{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;margin-top:1px}
+.tag.up{background:light-dark(#e6f4ec,#14301f);color:var(--green)}
+.tag.dn{background:var(--panel);color:var(--mut)}
+.bar select.b{min-height:36px;border-radius:999px;font-weight:500}
+.bar .sep{width:1px;height:24px;background:var(--line);margin:0 2px}
+#list.compact .row{padding:10px 0;gap:10px}
+#list.compact .t{font-size:16px}
+#list.compact .logo{width:28px;height:28px;font-size:13px;border-radius:7px}
+#list.compact .why{margin-top:4px}
+#list.compact .acts .b{min-height:32px;padding:4px 10px;font-size:13px}
+.sugg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--panel)}
+.sugg h4{margin:0;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sugg ul{margin:6px 0 8px;padding-left:20px;font-size:14px;color:var(--mut)}
+.sugg .cl{display:flex;gap:8px;flex-wrap:wrap}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--blue-soft);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:15px}
+.warn{background:var(--panel);border-left:4px solid var(--orange);padding:10px 14px;font-size:14px;margin:12px 0;border-radius:0 8px 8px 0}
+@media(max-width:700px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}.st:nth-child(3){border-right:none}.st:nth-child(-n+3){border-bottom:1px solid var(--line)}.st{padding:10px 8px}.st span{font-size:12px}.row{grid-template-columns:40px minmax(0,1fr)}.acts{grid-column:1/-1;justify-content:start}.sc{font-size:18px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Job Tracker</h1>
+      <div class="sub" id="sub">Loading job list…</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="profbtn" id="runBtn" hidden>Run search now</button><button class="profbtn" id="installBtn" hidden>Install as app</button><button class="profbtn" id="profOpen">Settings</button><button class="addbtn" id="addOpen">+ Add a job</button></div>
+  </header>
+
+  <nav class="pipe" id="pipe">
+    <button class="st on" data-v="search"><b id="n-search">–</b><span>New matches</span></button>
+    <button class="st" data-v="saved"><b id="n-saved">0</b><span>Saved</span></button>
+    <button class="st" data-v="applied"><b id="n-applied">0</b><span>Applied</span></button>
+    <button class="st" data-v="interviewing"><b id="n-interviewing">0</b><span>Interviews</span></button>
+    <button class="st offer" data-v="offer"><b id="n-offer">0</b><span>Offers</span></button>
+    <button class="st conn" data-v="connections"><b id="n-conn">0</b><span>Connections</span></button>
+  </nav>
+
+  <section class="dash" id="dash" aria-label="This week at a glance"></section>
+  <div id="sugBanner"></div>
+  <section id="runPanel" class="runp" hidden aria-live="polite">
+    <div class="runp-top"><div><div class="runp-title" id="rp-title">Searching job boards…</div><div class="runp-sub" id="rp-sub"></div></div>
+      <button class="b" id="rp-cancel" hidden>Cancel</button><button class="b quiet" id="rp-close" hidden>Close</button></div>
+    <div class="pbar" id="rp-bar"><div class="fill" id="rp-fill"></div></div>
+    <div class="runp-row"><span id="rp-count"></span><span id="rp-eta"></span></div>
+    <div class="drafts" id="rp-actions"></div>
+  </section>
+  <div id="warn"></div>
+  <div class="bar" id="filters"></div>
+  <div class="note" id="note"></div>
+  <div id="list"></div>
+</div>
+
+<dialog id="dlg">
+  <form id="addForm" method="dialog">
+    <h2>Add a job</h2>
+    <div class="note">For jobs you find yourself, on LinkedIn or anywhere else.</div>
+    <label for="f-title">Job title</label><input id="f-title" required>
+    <label for="f-company">Company</label><input id="f-company" required>
+    <label for="f-url">Link</label><input id="f-url" type="url" placeholder="https://">
+    <label for="f-loc">Location</label><input id="f-loc" placeholder="New York, NY / Remote">
+    <label for="f-status">Status</label>
+    <select id="f-status"><option value="saved">Saved</option><option value="applied">Applied</option><option value="interviewing">Interviewing</option></select>
+    <div class="dl"><button type="button" class="b" id="addCancel">Cancel</button><button type="submit" class="b apply">Add</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="sdlg" aria-labelledby="s-h">
+  <form id="sForm" method="dialog">
+    <div class="s-head">
+      <div class="s-titlerow"><h2 id="s-h">Settings</h2><button type="button" class="b quiet" id="pCancel" aria-label="Close settings">✕</button></div>
+      <nav class="s-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="you" class="on">About you</button>
+        <button type="button" role="tab" data-tab="loc">Location</button>
+        <button type="button" role="tab" data-tab="setup">Work setup & pay</button>
+        <button type="button" role="tab" data-tab="level">Experience</button>
+        <button type="button" role="tab" data-tab="kinds">Kinds of jobs</button>
+        <button type="button" role="tab" data-tab="cos">Companies</button>
+        <button type="button" role="tab" data-tab="more">More</button>
+      </nav>
+    </div>
+    <div class="s-body">
+      <section data-panel="you">
+        <div class="s-row2"><div><label for="s-name">Your first name</label><input id="s-name" autocomplete="off"></div>
+          <div><label for="s-summary">One-line summary</label><input id="s-summary" placeholder="e.g. CS degree, 2 years as a production manager"></div></div>
+        <label>Your resume</label>
+        <label class="drop" id="s-drop" for="s-file"><b>Drop your resume here</b><span>or click to choose a PDF or text file</span></label>
+        <input id="s-file" type="file" accept=".pdf,.txt,.md,text/plain,application/pdf" hidden>
+        <div class="hint" id="s-filemsg">Used for fit checks, cover letters, resume tips and to score jobs.</div>
+        <label for="p-text">Resume text (you can edit it)</label>
+        <textarea id="p-text" placeholder="Paste your resume here, or drop the file above."></textarea>
+        <button type="button" class="b apply big" id="s-suggest">✨ Fill in my settings from my resume</button>
+      </section>
+      <section data-panel="loc" hidden>
+        <label for="s-label">Your city (short name)</label><input id="s-label" placeholder="NYC">
+        <label>Places where you'd work in person or hybrid</label><div class="chips" data-chips="places" data-ph="Add a place, e.g. brooklyn"></div>
+        <div class="hint">Matched against each job's location. Type a place and press Enter.</div>
+        <label>Places to leave out</label><div class="chips" data-chips="exclude" data-ph="Add a place to skip"></div>
+        <label>Nearby towns (kept, ranked a little lower)</label><div class="chips" data-chips="nearby" data-ph="Optional"></div>
+      </section>
+      <section data-panel="setup" hidden>
+        <label>Which jobs to include</label>
+        <div class="sw"><label><input type="checkbox" role="switch" id="s-remote"><span></span>Remote</label>
+          <label><input type="checkbox" role="switch" id="s-hybrid"><span></span>Hybrid in your city</label>
+          <label><input type="checkbox" role="switch" id="s-inperson"><span></span>In person in your city</label>
+          <label><input type="checkbox" role="switch" id="s-anywhere"><span></span>Remote jobs open only to other countries</label></div>
+        <label for="s-pay">Minimum yearly pay</label><select id="s-pay"></select>
+        <div class="hint">Jobs that list a range below this are hidden. Jobs with no pay listed are kept.</div>
+      </section>
+      <section data-panel="level" hidden>
+        <div class="s-row2"><div><label for="s-years">Skip jobs asking for more than</label><select id="s-years"></select></div>
+          <div><label for="s-mgmt">Your years managing people</label><select id="s-mgmt"></select></div></div>
+        <div class="sw"><label><input type="checkbox" role="switch" id="s-contract"><span></span>Include contract, temp and hourly jobs</label>
+          <label><input type="checkbox" role="switch" id="s-intern"><span></span>Include internships</label></div>
+        <label>Too-senior title words (skipped)</label><div class="chips" data-chips="senior" data-ph="e.g. director"></div>
+        <label>Entry-level title words (boosted)</label><div class="chips" data-chips="entry" data-ph="e.g. associate"></div>
+      </section>
+      <section data-panel="kinds" hidden>
+        <div class="hint" style="margin:0 0 6px">Each kind gets its own filter button. Jobs score higher the more of its words they match, and title matches count most.</div>
+        <div id="s-tracks"></div>
+        <button type="button" class="b big" id="s-addtrack">+ Add a kind of job</button>
+      </section>
+      <section data-panel="cos" hidden>
+        <label>Suggested companies</label>
+        <div class="hint" style="margin:0">Each week the tracker looks for more companies with jobs that fit your settings. Add one and your next search includes it.</div>
+        <div id="s-sugg"></div>
+        <label>Companies you added</label><div id="s-added"></div>
+        <label>Companies you've skipped (remove one to see its jobs again)</label><div class="chips" data-chips="skipco" data-ph="Add a company"></div>
+      </section>
+      <section data-panel="more" hidden>
+        <label>Your skills (each one found in a posting adds a point)</label><div class="chips" data-chips="skills" data-ph="Add a skill"></div>
+        <label>Words that tie a job to your background (big boost)</label><div class="chips" data-chips="bg" data-ph="e.g. manufacturing"></div>
+        <label>Skip job titles containing</label><div class="chips" data-chips="skip" data-ph="e.g. warehouse"></div>
+        <label>Searches on the remote-jobs site</label><div class="chips" data-chips="searches" data-ph="e.g. data annotation"></div>
+        <label>Search words for big-company job boards</label><div class="chips" data-chips="terms" data-ph="e.g. Remote"></div>
+        <label for="s-age">Skip postings older than</label><select id="s-age"></select>
+      </section>
+    </div>
+    <div class="s-foot"><span class="hint" id="s-msg"></span><button type="button" class="b" id="sCancel2">Cancel</button><button type="submit" class="b apply big" id="sSave">Save settings</button></div>
+  </form>
+</dialog>
+
+<dialog id="cdlg">
+  <form id="cForm" method="dialog">
+    <h2 id="cTitle">Add a connection</h2>
+    <div class="note">A company where you know someone. Its openings show up in this tab.</div>
+    <label for="c-company">Company</label><input id="c-company" required>
+    <label for="c-who">Who you know (optional)</label><input id="c-who" placeholder="Name, role">
+    <label for="c-url">Careers page (optional)</label><input id="c-url" type="url" placeholder="https://">
+    <label for="c-notes">Notes (optional)</label><input id="c-notes" placeholder="How you know them, last contact…">
+    <div class="dl"><button type="button" class="b quiet" id="cDelete" hidden>Remove</button><button type="button" class="b" id="cCancel">Cancel</button><button type="submit" class="b apply">Save</button></div>
+  </form>
+</dialog>
+
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<script>
+{
+const STAT = {saved:"Saved", applied:"Applied", interviewing:"Interviewing", offer:"Offer", rejected:"Rejected", hidden:"Not interested"};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https:\/\//.test(u || "") ? u : "";
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const fmtDay = s => { if (!s) return ""; const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d).toLocaleDateString(undefined,{month:"short",day:"numeric"}); };
+
+let conns = {}, editingConn = null, newOnly = false, hideLong = false, payMin = 0, sortBy = "best", compact = false, suggestions = null;
+let aliveSet = new Set(), checkedSet = new Set();
+let fits = {}, profile = "", sample = null, busy = {};
+const DEFAULT_PROFILE = "";
+// Copies made in someone else's Claude update from this public GitHub repository ("owner/name").
+const GITHUB_REPO = "TESchumer/job-tracker";
+const APP_VERSION = "cba8aa816986";  // stamped when the app is built for GitHub
+// the page wrapper the artifact service adds; a page that saves itself sends it too
+const SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
+const GH = path => `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${path}`;
+let baseJobs = [], jobs = [], data = null, track = {}, view = "search", trackF = "all", whereF = "all", q = "", showHidden = false, db = null, canWrite = true;
+
+// Each person's data lives in their own private space: data/users/<their id>/...
+let U = "";
+const P = {tracker: () => U + "app/tracker", fits: () => U + "app/fits", connections: () => U + "app/connections",
+  localjobs: () => U + "app/localjobs", cloud: () => U + "app/cloud",
+  settings: () => U + "settings", profile: () => U + "profile", localrun: () => U + "localrun", suggestions: () => U + "suggestions"};
+let pref = {}; try { pref = JSON.parse(localStorage.getItem("jt-pref") || "{}"); } catch (e) {}
+if (pref.view) view = pref.view;
+if (pref.sortBy) sortBy = pref.sortBy;
+compact = !!pref.compact;
+const savePref = () => { try { localStorage.setItem("jt-pref", JSON.stringify({view, sortBy, compact})); } catch (e) {} };
+
+const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const connFor = j => { if (j.trackKey === "connection") return Object.values(conns).find(c => norm(j.company).includes(norm(c.company))) || {company: j.company};
+  const n = norm(j.company); return Object.values(conns).find(c => norm(c.company).length > 2 && n.includes(norm(c.company))); };
+const isConnJob = j => j.trackKey === "connection" || !!connFor(j);
+const daysAgo = j => { const s = j.postedAt; if (!s) return ""; const [y,m,d] = s.split("-").map(Number);
+  const n = Math.max(0, Math.round((Date.now() - new Date(y, m-1, d)) / 864e5)); return n === 0 ? "posted today" : n === 1 ? "posted yesterday" : `posted ${n} days ago`; };
+// a tracked job is "Closed" when its company's board was checked and the posting wasn't there
+const isClosed = (j, t) => !!t && !t.manual && aliveSet.size > 0 && checkedSet.has(j.company) && !aliveSet.has(j.id);
+// Hide jobs your current Settings no longer allow (a place you removed, a setup you turned off, pay below your minimum),
+// so changes show right away, before the next search.
+// Place words must name a place: skip country-only words and bits under 3 letters ("ny", "us").
+const TOO_BROAD = new Set(["us", "usa", "u.s.", "united states", "united states of america", "america", "remote"]);
+const placeWords = a => (a || []).map(k => String(k).trim().toLowerCase()).filter(k => k.length >= 3 && !TOO_BROAD.has(k));
+function okForSettings(j) {
+  if (settings && skipped().includes(String(j.company || "").toLowerCase())) return false;
+  if (!settings || j.trackKey === "connection") return true;
+  const S = settings.setup || {}, L = settings.location || {}, w = String(j.where || ""), loc = String(j.location || "").toLowerCase();
+  if (settings.minPay && j.salary && j.salary.max < settings.minPay) return false;
+  if (/^remote/i.test(w)) {
+    if (S.remote === false) return false;
+    if (/office\)$/i.test(w)) return true;            // "Remote (or NYC office)"
+    return true;
+  }
+  const m = /^hybrid/i.test(w) ? "hybrid" : /^in person/i.test(w) ? "inperson" : "either";
+  if (m === "hybrid" && S.hybrid === false) return false;
+  if (m === "inperson" && S.inperson === false) return false;
+  if (m === "either" && S.hybrid === false && S.inperson === false) return false;
+  const kws = placeWords(L.keywords), near = placeWords(L.nearby);
+  if (placeWords(L.exclude).some(k => loc.includes(k))) return false;
+  const nyc = kws.some(k => k.includes("new york") || k === "nyc");
+  const inCity = kws.some(k => loc.includes(k)) || (nyc && /(^|[;(/]\s*)new york\s*($|[;)/])|new york > new york|> new york$/.test(loc));
+  return inCity || near.some(k => loc.includes(k));
+}
+const mode = w => /remote/i.test(w) ? "remote" : /^hybrid/i.test(w) ? "hybrid" : "person";
+
+// ---- Learn from your clicks: title words, kinds and setups of jobs you save/apply to count up; ones you pass on count down
+const STOPW = new Set("and the for with from of to in an at on or senior junior associate lead manager specialist coordinator remote hybrid usa new york nyc full time".split(" "));
+const titleWords = t => [...new Set(String(t || "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !STOPW.has(w)))];
+const feats = j => [...titleWords(j.title), j.track ? "k:" + j.track.replace(/ \(.*\)/, "") : "", j.where ? "m:" + mode(j.where) : ""].filter(Boolean);
+let learn = {n: 0, w: {}};
+function buildLearn() {
+  const w = {}; let n = 0;
+  for (const t of Object.values(track)) {
+    if (t.manual) continue;
+    const v = t.status === "hidden" ? -1 : ["saved", "applied", "interviewing", "offer"].includes(t.status) ? 1 : 0;
+    if (!v) continue; n++;
+    feats(t).forEach(k => w[k] = (w[k] || 0) + v);
+  }
+  learn = {n, w};
+}
+function adjOf(j) {
+  if (learn.n < 3) return 0;
+  // title words carry the signal; kind of job and work setup only nudge (at most 1 point each)
+  let words = 0, nudge = 0;
+  feats(j).forEach(k => { const x = learn.w[k] || 0; if (k[1] === ":") nudge += Math.sign(x) * Math.min(Math.abs(x) / 4, 1); else words += Math.sign(x) * Math.min(Math.abs(x), 3); });
+  j._why = Math.max(-6, Math.min(6, Math.round(words)));
+  return Math.max(-8, Math.min(8, Math.round(words + nudge)));
+}
+// ---- company badge: initials on a steady color picked from the name
+const LOGO_COLORS = ["#1d4ed8", "#0f766e", "#b45309", "#7c3aed", "#be123c", "#15803d", "#0369a1", "#a21caf"];
+function logoHtml(name) {
+  const n = String(name || "?").replace(/\(.*\)/, "").trim(), words = n.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const ini = (words.length > 1 && words[1][0] && /[A-Z]/.test(words[1][0]) ? words[0][0] + words[1][0] : (words[0] || "?").slice(0, 1)).toUpperCase();
+  let h = 0; for (const c of n.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `<span class="logo" aria-hidden="true" style="background:${LOGO_COLORS[h % LOGO_COLORS.length]}">${esc(ini)}</span>`;
+}
+// ---- dashboard
+const pday = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d); };
+function dashHtml() {
+  const ws = new Date(); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));   // this Monday
+  const weeks = []; for (let i = 7; i >= 0; i--) { const a = new Date(ws); a.setDate(a.getDate() - 7 * i); weeks.push({start: a, n: 0}); }
+  Object.values(track).forEach(t => { if (!t.appliedOn || !["applied", "interviewing", "offer", "rejected"].includes(t.status)) return;
+    const d = pday(t.appliedOn); for (const w of weeks) { const e = new Date(w.start); e.setDate(e.getDate() + 7); if (d >= w.start && d < e) { w.n++; break; } } });
+  const waiting = Object.values(track).filter(t => t.status === "applied");
+  const oldest = waiting.reduce((m, t) => t.appliedOn ? Math.max(m, Math.round((Date.now() - pday(t.appliedOn)) / 864e5)) : m, 0);
+  const fresh = jobs.filter(j => !track[j.id] && okForSettings(j) && j.postedAt && (Date.now() - pday(j.postedAt)) / 864e5 <= 7).length;
+  const max = Math.max(1, ...weeks.map(w => w.n)), W = 320, H = 60, gap = 8, bw = (W - gap * 7) / 8;
+  const md = d => d.toLocaleDateString(undefined, {month: "short", day: "numeric"});
+  const cols = weeks.map((w, i) => { const x = i * (bw + gap), h = w.n ? Math.max(6, w.n / max * H) : 2, y = H - h, r = w.n ? 4 : 1;
+    const tip = `Week of ${md(w.start)}: ${w.n} applied`;
+    return `<rect class="hit" x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H + 16}" data-tip="${esc(tip)}"></rect>` +
+      `<path class="col ${w.n ? "" : "z"}" d="M${x},${H} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${H} Z"><title>${esc(tip)}</title></path>`; }).join("");
+  const tile = (k, v, d) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  return tile("Applied this week", weeks[7].n, `last week ${weeks[6].n}`) +
+    tile("Waiting to hear back", waiting.length, waiting.length ? `oldest ${oldest} day${oldest === 1 ? "" : "s"}` : "none right now") +
+    tile("New this week", fresh, "matches posted in 7 days") +
+    `<div class="tile chart"><div class="k">Applications per week</div><svg viewBox="0 0 ${W} ${H + 16}" preserveAspectRatio="none" role="img" aria-label="Applications per week, last 8 weeks: ${weeks.map(w => w.n).join(", ")}">${cols}` +
+    `<text class="ax" x="0" y="${H + 14}">${md(weeks[0].start)}</text><text class="ax" x="${W}" y="${H + 14}" text-anchor="end">This week</text></svg><div class="tip" hidden></div></div>`;
+}
+document.getElementById("dash").addEventListener("mousemove", e => {
+  const tip = document.querySelector("#dash .tip"); if (!tip) return;
+  const h = e.target.closest(".hit"); if (!h) { tip.hidden = true; return; }
+  const box = tip.parentElement.getBoundingClientRect(), r = h.getBoundingClientRect();
+  tip.textContent = h.dataset.tip; tip.hidden = false; tip.style.left = (r.left + r.width / 2 - box.left) + "px"; tip.style.top = (r.top - box.top + 10) + "px";
+});
+document.getElementById("dash").addEventListener("mouseleave", () => { const t = document.querySelector("#dash .tip"); if (t) t.hidden = true; });
+// ---- suggested companies (found weekly; you add or dismiss them under Settings > Companies)
+function sugPending() {
+  const S = settings || DEFAULT_SETTINGS;
+  const done = new Set([...(S.addCompanies || []).map(c => c.name.toLowerCase()), ...(S.declinedCompanies || []).map(x => x.toLowerCase()), ...(S.skipCompanies || []).map(x => x.toLowerCase())]);
+  return (suggestions?.items || []).filter(c => !done.has(c.name.toLowerCase()));
+}
+
+function counts() {
+  const c = {saved:0, applied:0, interviewing:0, offer:0};
+  Object.values(track).forEach(t => { if (t.status in c) c[t.status]++; });
+  // "Applied" counts everything you've applied to, including later stages
+  c.applied += c.interviewing + c.offer + Object.values(track).filter(t => t.status === "rejected").length;
+  document.getElementById("n-search").textContent = jobs.filter(j => !track[j.id] && okForSettings(j)).length;
+  for (const k in c) document.getElementById("n-"+k).textContent = c[k];
+  document.getElementById("n-conn").textContent = Object.keys(conns).length;
+}
+
+function filtersHtml() {
+  if (view !== "search") {
+    const extra = view === "applied" ? `<button class="chip ${showHidden?"on":""}" data-act="rej">Show rejected</button>` : "";
+    return `<input id="q" placeholder="Search title or company" value="${esc(q)}">${extra}<button class="chip ${compact?"on":""}" data-act="compact">Compact view</button>`;
+  }
+  const tracks = [...new Map(jobs.filter(j => j.trackKey).map(j => [j.trackKey, j.track])).entries()];
+  const sel = (f, opts, cur, label) => `<select class="b" data-f="${f}" aria-label="${label}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  return `<input id="q" placeholder="Search title or company" value="${esc(q)}">` +
+    sel("sort", [["best", "Sort: best fit"], ["new", "Sort: newest"], ["pay", "Sort: highest pay"]], sortBy, "Sort") +
+    sel("tr", [["all", "All kinds of jobs"], ...tracks.map(([k, l]) => [k, String(l || k).replace(/ \(.*\)/, "")])], trackF, "Kind of job") +
+    sel("wh", [["all", "Any setup"], ["remote", "Remote"], ["hybrid", "Hybrid"], ["person", "In person"]], whereF, "Work setup") +
+    sel("pay", [[0, "Any pay"], [60000, "$60k+"], [80000, "$80k+"], [100000, "$100k+"]], payMin, "Pay") +
+    `<span class="sep" aria-hidden="true"></span>` +
+    `<button class="chip ${newOnly?"on":""}" data-act="new">New only</button>`+
+    `<button class="chip ${hideLong?"on":""}" data-act="long">Hide long shots</button>` +
+    `<button class="chip ${showHidden?"on":""}" data-act="hid">Show not interested</button>` +
+    `<button class="chip ${compact?"on":""}" data-act="compact">Compact view</button>`;
+}
+
+const fitOf = j => fits[j.id] || j.fit || null;
+function fitHtml(j) {
+  const f = fitOf(j);
+  if (busy[j.id + "fit"]) return `<div class="fit">Checking fit…</div>`;
+  if (f) return `<div class="fit ${esc(f.verdict.split(" ")[0])}"><b>${esc(f.verdict)} fit</b>${esc(f.why)}${f.gaps ? `<div style="margin-top:4px;color:var(--mut)">To strengthen: ${esc(f.gaps)}</div>` : ""}</div>`;
+  return sample ? `<button class="link" data-ai="fit">Check my fit</button>` : "";
+}
+function draftsHtml(j, t) {
+  const box = (kind, label) => t[kind] != null ? `<div class="draft"><h4>${label}<span><button class="b quiet" data-ai="${kind}">Redo</button> <button class="b quiet" data-copy="${kind}">Copy</button></span></h4><textarea data-edit="${kind}">${esc(t[kind])}</textarea></div>` : "";
+  const btn = (kind, label) => t[kind] == null ? (busy[j.id + kind] ? `<span class="meta">Writing ${label.toLowerCase()}…</span>` : `<button class="b" data-ai="${kind}">${label}</button>`) : "";
+  return (sample ? `<div class="drafts">${btn("cover","Draft cover letter")}${btn("tips","Resume tweaks")}</div>` : "") + box("cover","Cover letter") + box("tips","Resume tweaks for this job");
+}
+
+function rowHtml(j, t) {
+  const st = t?.status;
+  const url = safeUrl(j.url);
+  const title = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(j.title)}</a>` : esc(j.title);
+  let acts;
+  if (view === "search" || st === "hidden" || (view === "connections" && !st)) {
+    acts = st === "hidden"
+      ? `<button class="b" data-do="clear">Undo</button>`
+      : `<button class="b save ${st==="saved"?"on":""}" data-do="saved">${st==="saved"?"★ Saved":"☆ Save"}</button>
+         <button class="b apply" data-do="applied">Applied</button>
+         <button class="b quiet" data-do="hidden" title="Hide just this job">Not interested</button>
+         <button class="b quiet" data-do="skipco" title="Hide every job at ${esc(j.company)} and stop searching it">Skip company</button>`;
+  } else {
+    acts = `<select class="b" data-do="status" aria-label="Status">${["saved","applied","interviewing","offer","rejected"].map(s => `<option value="${s}" ${s===st?"selected":""}>${STAT[s]}</option>`).join("")}</select>
+            <button class="b quiet" data-do="remove">Remove</button>`;
+  }
+  const meta = t ? [t.appliedOn && `Applied ${fmtDay(t.appliedOn)}`, t.savedOn && st==="saved" && `Saved ${fmtDay(t.savedOn)}`, t.manual && "Added by you"].filter(Boolean).join(" · ") : "";
+  const showNotes = t && st !== "hidden" && !compact;
+  const adj = view === "search" ? (j._adj || 0) : 0, sc = j.score != null ? Math.round(j.score) + adj : null;
+  const lw = view === "search" ? (j._why || 0) : 0;
+  const learnTag = lw >= 2 ? `<span class="tag up" title="Ranked higher: similar to jobs you saved or applied to">▲ Like ones you saved</span>` : lw <= -2 ? `<span class="tag dn" title="Ranked lower: similar to jobs you passed on">▼ Like ones you passed on</span>` : "";
+  return `<div class="row" data-id="${esc(j.id)}">
+    <div class="sc" ${adj ? `title="Search score ${Math.round(j.score)}, ${adj > 0 ? "+" : ""}${adj} from your picks"` : ""}>${sc != null ? sc : "·"}</div>
+    <div>
+      <div class="th">${logoHtml(j.company)}<div>
+      <div class="t">${title}${j.new && !t ? `<span class="new">NEW</span>` : ""}</div>
+      <div class="co">${esc(j.company)}${j.location ? " · " + esc(j.location) : ""}${daysAgo(j) ? " · " + daysAgo(j) : j.posted ? " · posted " + esc(j.posted) : ""}</div>
+      <div class="why">${isClosed(j, t) ? `<span class="tag x" title="This posting is no longer on the company's job board">Closed</span>` : ""}${j.salary?.text ? `<span class="tag pay">${esc(j.salary.text)}</span>` : (view === "search" ? `<span class="tag">Pay not listed</span>` : "")}${isConnJob(j) ? `<span class="tag c">Connection${connFor(j)?.who ? ": " + esc(connFor(j).who) : ""}</span>` : ""}${j.where ? `<span class="tag w">${esc(j.where)}</span>` : ""}${j.also?.length ? `<span class="tag" title="The same job was posted ${j.also.length + 1} times (other locations or sites); shown once">Merged from ${j.also.length + 1} listings</span>` : ""}${compact ? learnTag : `${j.track ? `<span class="tag">${esc(j.track.replace(/ \(.*\)/,""))}</span>` : ""}${learnTag}${esc((j.reasons||[]).slice(1).filter(r => !j.track || !r.startsWith(j.track)).join(" · "))}`}</div>
+      </div></div>
+      ${compact ? "" : fitHtml(j)}
+      ${meta ? `<div class="meta">${esc(meta)}</div>` : ""}
+      ${t && !compact && ["saved","applied","interviewing"].includes(st) ? draftsHtml(j, t) : ""}
+      ${showNotes ? `<textarea class="notes" rows="1" placeholder="Notes: contact, salary, next step…" data-do="notes">${esc(t.notes||"")}</textarea>` : ""}
+    </div>
+    <div class="acts">${acts}</div></div>`;
+}
+
+function render() {
+  counts(); buildLearn();
+  document.getElementById("dash").innerHTML = dashHtml();
+  document.getElementById("list").classList.toggle("compact", compact);
+  const nSug = sugPending().length;
+  document.getElementById("sugBanner").innerHTML = welcomeHtml() + (view === "search" && nSug ? `<div class="banner"><span><b>${nSug} new compan${nSug === 1 ? "y" : "ies"}</b> with jobs that fit you. Add them to your search?</span><button class="b apply" id="sugOpen">Review</button></div>` : "");
+  document.querySelectorAll(".st").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  const fl = document.getElementById("filters");
+  const hadFocus = document.activeElement?.id === "q";
+  fl.innerHTML = filtersHtml();
+  if (hadFocus) { const i = document.getElementById("q"); i.focus(); i.setSelectionRange(q.length, q.length); }
+  const byId = new Map(jobs.map(j => [j.id, j]));
+  const match = j => !q || (j.title + " " + j.company).toLowerCase().includes(q.toLowerCase());
+  let rows = [], note = "";
+  if (view === "connections") {
+    rows = jobs.filter(j => isConnJob(j) && track[j.id]?.status !== "hidden" && match(j)).map(j => [j, track[j.id]]);
+    // jobs you added yourself at a connection company
+    Object.entries(track).forEach(([id, t]) => { if (!byId.has(id) && t.status !== "hidden" && connFor({company: t.company}) && match(t)) rows.push([{id, ...t, reasons: []}, t]); });
+    document.getElementById("note").textContent = "Companies where you know someone, and their open jobs (any location or level).";
+    const cs = Object.entries(conns).sort((a, b) => a[1].company.localeCompare(b[1].company));
+    const cards = cs.map(([id, c]) => { const n = jobs.filter(j => connFor(j) === c).length; const u = safeUrl(c.url);
+      return `<div class="cc" data-cid="${esc(id)}"><h3>${esc(c.company)}</h3>${c.who ? `<div class="who">You know: ${esc(c.who)}</div>` : ""}${c.notes ? `<div class="who">${esc(c.notes)}</div>` : ""}
+        <div class="cnt">${n ? n + (n === 1 ? " open job below" : " open jobs below") : "No open jobs found right now"}</div>
+        <div class="cl">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">Careers page</a>` : ""}<button class="b quiet" data-cedit="${esc(id)}">Edit</button></div></div>`; }).join("");
+    document.getElementById("list").innerHTML = `<div class="conns">${cards}<div class="cc" style="display:flex;align-items:center;justify-content:center;background:var(--bg);border-style:dashed"><button class="b" data-cedit="">+ Add a connection</button></div></div>` +
+      `<h2 class="sec">Open jobs at your connections</h2>` +
+      (rows.length ? rows.map(([j, t]) => rowHtml(j, t)).join("") : `<div class="empty"><b>No openings right now</b>The tracker checks your connections' job boards every morning.</div>`);
+    return;
+  }
+  if (view === "search") {
+    rows = jobs.filter(j => {
+      const st = track[j.id]?.status;
+      if (st && st !== "hidden") return false;
+      if (st === "hidden" && !showHidden) return false;
+      if (newOnly && !j.new) return false;
+      if (hideLong && /Long shot|Poor/.test(fitOf(j)?.verdict || "")) return false;
+      if (payMin && j.salary && j.salary.max < payMin) return false;
+      if (!okForSettings(j)) return false;
+      return (trackF === "all" || j.trackKey === trackF) && (whereF === "all" || mode(j.where) === whereF) && match(j);
+    }).map(j => { j._adj = adjOf(j); return [j, track[j.id]]; });
+    const key = {best: j => (j.score || 0) + j._adj, new: j => j.postedAt ? pday(j.postedAt).getTime() : 0, pay: j => j.salary?.max || 0}[sortBy] || (j => j.score || 0);
+    rows.sort((a, b) => key(b[0]) - key(a[0]) || (b[0].score || 0) - (a[0].score || 0));
+    note = "Jobs you save or mark as applied move to their own tab. Highest score = best fit for you." +
+      (learn.n >= 3 ? ` Scores now learn from your ${learn.n} picks.` : " After a few saves or passes, the ranking starts learning what you like.");
+  } else {
+    const want = view === "applied" ? (showHidden ? ["applied","rejected"] : ["applied"]) : [view];
+    rows = Object.entries(track).filter(([id, t]) => want.includes(t.status))
+      .map(([id, t]) => [byId.get(id) || {id, title:t.title, company:t.company, location:t.location, url:t.url, where:t.where, track:t.track, score:t.score, reasons:[]}, t])
+      .filter(([j]) => match(j))
+      .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+    note = {saved:"Jobs you've starred. Move them along as you apply.", applied:"Change the status as you hear back. Add notes for contacts and next steps.", interviewing:"Your active interviews.", offer:"Offers received."}[view] || "";
+  }
+  document.getElementById("note").textContent = note;
+  const empty = {search: jobs.length ? ["Nothing here","Try a different filter, or check back after the next refresh."] : ["No jobs yet","Set up your search in Settings, then click Run search now in the app."], saved:["No saved jobs yet","Tap ☆ Save on any match in New matches."], applied:["No applications yet","Mark a job Applied, or add one with + Add a job."], interviewing:["No interviews yet","Change an application's status to Interviewing when you hear back."], offer:["No offers yet","They'll show up here."]}[view];
+  document.getElementById("list").innerHTML = rows.length ? rows.map(([j, t]) => rowHtml(j, t)).join("") : `<div class="empty"><b>${empty[0]}</b>${empty[1]}</div>`;
+}
+
+async function setStatus(id, status) {
+  const j = jobs.find(x => x.id === id) || {};
+  const prev = track[id] || {};
+  const now = Date.now();
+  const doc = {...prev, status, updatedAt: now,
+    title: prev.title || j.title || "", company: prev.company || j.company || "", location: prev.location || j.location || "",
+    url: prev.url || j.url || "", where: prev.where || j.where || "", track: prev.track || j.track || "", score: prev.score ?? j.score ?? null};
+  if (status === "saved" && !doc.savedOn) doc.savedOn = today();
+  if (["applied","interviewing","offer"].includes(status) && !doc.appliedOn) doc.appliedOn = today();
+  track[id] = doc; render();
+  await write(id, doc);
+}
+async function clearStatus(id) { delete track[id]; render(); if (db) try { await db.collection(P.tracker()).doc(id).delete(); } catch (e) { fail(e); } }
+async function write(id, doc) { if (!db) return; try { await db.collection(P.tracker()).doc(id).set(doc); } catch (e) { fail(e); } }
+// "Skip company": hidden from the list now, and left out of every search after this
+const skipped = () => (settings?.skipCompanies || []).map(c => c.toLowerCase());
+async function patchSettings(patch) {
+  settings = {...(settings || DEFAULT_SETTINGS), ...patch, updatedAt: Date.now()}; render();
+  if (db) try { await db.doc(P.settings()).set(settings); } catch (er) { fail(er); }
+  onSettingsSaved?.();
+}
+function toast(html, undo) {
+  const t = $("toast"); clearTimeout(t._h);
+  t.innerHTML = html + (undo ? ` <button class="b" id="toastUndo">Undo</button>` : "");
+  t.hidden = false; const u = $("toastUndo"); if (u) u.onclick = () => { t.hidden = true; undo(); };
+  t._h = setTimeout(() => t.hidden = true, 8000);
+}
+// after an update installs itself, say what's new once
+try { const n = JSON.parse(localStorage.getItem("jt-news") || "null");
+  if (n && n.v === APP_VERSION) { localStorage.removeItem("jt-news"); setTimeout(() => toast("<b>Updated.</b> " + esc(n.news || "The app has new improvements.")), 800); } } catch (e) {}
+async function skipCompany(name, undo = false) {
+  const cur = (settings || DEFAULT_SETTINGS).skipCompanies || [];
+  await patchSettings({skipCompanies: undo ? cur.filter(c => c.toLowerCase() !== name.toLowerCase()) : [...new Set([...cur, name])]});
+  if (undo) toast(`Showing jobs at ${esc(name)} again.`);
+  else toast(`Skipping ${esc(name)}. Its jobs are hidden and won't be searched.`, () => skipCompany(name, true));
+}
+function fail(e) {
+  const w = document.getElementById("warn");
+  w.innerHTML = `<div class="warn">${e?.code === "invalid_argument" ? "This view is read-only, so changes aren't saved." : "Couldn't save that change. Check your connection and try again."}</div>`;
+}
+
+document.getElementById("pipe").onclick = e => { const b = e.target.closest(".st"); if (!b) return; view = b.dataset.v; showHidden = false; q = ""; savePref(); render(); };
+document.getElementById("filters").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  if (b.dataset.pay != null) payMin = Number(b.dataset.pay);
+  if (b.dataset.tr) trackF = b.dataset.tr;
+  if (b.dataset.wh) whereF = b.dataset.wh;
+  if (b.dataset.act === "new") newOnly = !newOnly;
+  else if (b.dataset.act === "long") hideLong = !hideLong;
+  else if (b.dataset.act === "compact") { compact = !compact; savePref(); }
+  else if (b.dataset.act) showHidden = !showHidden;
+  render();
+});
+document.getElementById("filters").addEventListener("change", e => {
+  const f = e.target.dataset.f; if (!f) return; const v = e.target.value;
+  if (f === "sort") sortBy = v; else if (f === "tr") trackF = v; else if (f === "wh") whereF = v; else if (f === "pay") payMin = Number(v);
+  savePref(); render();
+});
+document.getElementById("filters").addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; render(); } });
+const list = document.getElementById("list");
+list.addEventListener("click", e => {
+  const b = e.target.closest("button[data-do]"); if (!b) return;
+  const id = b.closest(".row").dataset.id, d = b.dataset.do;
+  if (d === "skipco") { const j = jobs.find(x => x.id === id) || track[id]; if (j?.company) skipCompany(j.company); return; }
+  if (d === "clear" || d === "remove" || (d === "saved" && track[id]?.status === "saved")) clearStatus(id);
+  else setStatus(id, d);
+});
+list.addEventListener("change", e => { if (e.target.dataset.do === "status") setStatus(e.target.closest(".row").dataset.id, e.target.value); });
+const noteTimers = {};
+list.addEventListener("input", e => {
+  if (e.target.dataset.do !== "notes") return;
+  const id = e.target.closest(".row").dataset.id, v = e.target.value;
+  track[id] = {...track[id], notes: v};
+  clearTimeout(noteTimers[id]);
+  noteTimers[id] = setTimeout(() => write(id, {...track[id], updatedAt: track[id].updatedAt}), 800);
+});
+
+const dlg = document.getElementById("dlg");
+document.getElementById("addOpen").onclick = () => { document.getElementById("addForm").reset(); dlg.showModal(); };
+document.getElementById("addCancel").onclick = () => dlg.close();
+document.getElementById("addForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const id = "m" + Date.now().toString(36);
+  const st = v("f-status");
+  const doc = {status: st, manual: true, title: v("f-title"), company: v("f-company"), url: safeUrl(v("f-url")), location: v("f-loc"),
+    where: /remote/i.test(v("f-loc")) ? "Remote" : "", track: "", score: null, updatedAt: Date.now(), notes: ""};
+  if (st === "saved") doc.savedOn = today(); else doc.appliedOn = today();
+  dlg.close(); track[id] = doc; view = st; savePref(); render(); await write(id, doc);
+});
+
+const cdlg = document.getElementById("cdlg");
+list.addEventListener("click", e => {
+  const b = e.target.closest("[data-cedit]"); if (!b) return;
+  editingConn = b.dataset.cedit || null; const c = editingConn ? conns[editingConn] : {};
+  document.getElementById("cForm").reset();
+  document.getElementById("cTitle").textContent = editingConn ? "Edit connection" : "Add a connection";
+  document.getElementById("c-company").value = c.company || ""; document.getElementById("c-who").value = c.who || "";
+  document.getElementById("c-url").value = c.url || ""; document.getElementById("c-notes").value = c.notes || "";
+  document.getElementById("cDelete").hidden = !editingConn; cdlg.showModal();
+});
+document.getElementById("cCancel").onclick = () => cdlg.close();
+document.getElementById("cDelete").onclick = async () => { const id = editingConn; cdlg.close(); if (!id) return; delete conns[id]; render();
+  if (db) try { await db.collection(P.connections()).doc(id).delete(); } catch (e) { fail(e); } };
+document.getElementById("cForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const id = editingConn || "c" + Date.now().toString(36);
+  const doc = {company: v("c-company"), who: v("c-who"), url: safeUrl(v("c-url")), notes: v("c-notes"), updatedAt: Date.now()};
+  cdlg.close(); conns[id] = doc; render();
+  if (db) try { await db.collection(P.connections()).doc(id).set(doc); } catch (e) { fail(e); }
+});
+
+function jobBrief(j) {
+  return `Job: ${j.title}\nCompany: ${j.company}\nLocation: ${j.location || j.where || ""}\nDescription:\n${(j.desc || "(no description saved; use the title and company)").slice(0, 5000)}`;
+}
+const background = () => profile || settings?.summary || "(No background given yet: the candidate hasn't added a resume in Settings.)";
+async function runAI(id, kind) {
+  if (!sample || busy[id + kind]) return;
+  const j = jobs.find(x => x.id === id) || {id, ...(track[id] || {})};
+  busy[id + kind] = true; render();
+  try {
+    if (kind === "fit") {
+      const v = await sample.json(`You are a frank career coach. Judge how well this candidate fits this job, reading the whole description (required years, skills, location, level).\n\nCANDIDATE:\n${background()}\n\n${jobBrief(j)}\n\nReturn JSON only: {"verdict": one of "Strong","Good","Stretch","Long shot","Poor", "why": one or two plain sentences on the main reason, "gaps": one short sentence on what would most strengthen an application}.`, {modelTier: "default"});
+      const f = {verdict: String(v.verdict || "Stretch"), why: String(v.why || ""), gaps: String(v.gaps || ""), date: today()};
+      fits[id] = f;
+      if (db) try { await db.collection(P.fits()).doc(id).set(f); } catch (e) {}
+    } else {
+      const ask = kind === "cover"
+        ? `Write a cover letter for this candidate and job. 250-320 words, plain and specific, no clichés, no invented facts: only use experience stated in the background. Connect the candidate's actual background to the job's real requirements. Start with "Dear Hiring Team," and end with "Sincerely," and the candidate's first name${settings?.name ? ` (${settings.name})` : ""}. Return only the letter.`
+        : `Suggest how the candidate should tailor their resume for this job. Give 5-7 short bullet points: which experience to move up, which keywords from the posting to use truthfully, and one rewritten example bullet based only on their stated background. Return only the bullets, each starting with "- ".`;
+      const r = await sample(`CANDIDATE BACKGROUND:\n${background()}\n\n${jobBrief(j)}\n\n${ask}`, {modelTier: "default"});
+      track[id] = {...track[id], [kind]: r.text.trim()};
+      await write(id, track[id]);
+    }
+  } catch (e) {
+    document.getElementById("warn").innerHTML = `<div class="warn">${e?.code === "not_granted" ? "Drafting needs permission to ask Claude. You can turn it on from the page's Permissions menu." : e?.code === "rate_limited" ? "Too many requests right now. Try again in a minute." : "Couldn't get a draft just now. Try again."}</div>`;
+  }
+  delete busy[id + kind]; render();
+}
+list.addEventListener("click", e => {
+  const a = e.target.closest("[data-ai]");
+  if (a) { runAI(a.closest(".row").dataset.id, a.dataset.ai); return; }
+  const c = e.target.closest("[data-copy]");
+  if (c) { const id = c.closest(".row").dataset.id; navigator.clipboard?.writeText(track[id]?.[c.dataset.copy] || "").then(() => { c.textContent = "Copied"; }, () => { c.textContent = "Select and copy"; }); }
+});
+const draftTimers = {};
+list.addEventListener("input", e => {
+  const k = e.target.dataset.edit; if (!k) return;
+  const id = e.target.closest(".row").dataset.id;
+  track[id] = {...track[id], [k]: e.target.value};
+  clearTimeout(draftTimers[id + k]);
+  draftTimers[id + k] = setTimeout(() => write(id, track[id]), 900);
+});
+// ---- Settings: everything the search uses, kept in the page's database (settings/me)
+const DEFAULT_SETTINGS = {name: "", summary: "", location: {label: "", keywords: [], exclude: [], nearby: []},
+  setup: {remote: true, hybrid: true, inperson: true, remoteAnywhere: false, searchTerms: ["Remote"]}, minPay: 0,
+  level: {maxYears: 4, includeContract: false, includeInternships: false, managementYears: 0,
+    excludeWords: ["senior","sr","sr.","staff","principal","director","head of","vp","vice president","chief","architect","lead"],
+    entryWords: ["associate","coordinator","assistant","junior","jr","entry","new grad","graduate","analyst","specialist","trainee"]},
+  skills: [], tracks: [], backgroundWords: [], remoteSearches: [], excludeTitleWords: ["store","cashier","warehouse","driver","seasonal","part time","part-time"], maxAgeDays: 60};
+let settings = null;
+const sdlg = document.getElementById("sdlg");
+const $ = id => document.getElementById(id);
+const splitL = v => String(v || "").split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+const joinL = a => (a || []).join(", ");
+let trackDraft = [];
+// ---- tag inputs: type and press Enter to add (commas stay inside a phrase like "new york, ny"), × to remove
+const chipVals = {};
+function chipBox(el, key, vals) {
+  chipVals[key] = [...new Set((vals || []).map(v => String(v).trim()).filter(Boolean))];
+  const draw = () => {
+    el.innerHTML = chipVals[key].map((v, i) => `<span class="chip-t">${esc(v)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(v)}">×</button></span>`).join("") +
+      `<input aria-label="${esc(el.dataset.ph || "Add")}" placeholder="${esc(el.dataset.ph || "Add")}">`;
+  };
+  draw();
+  el.onclick = e => { const r = e.target.closest("[data-rm]"); if (r) { chipVals[key].splice(+r.dataset.rm, 1); draw(); el.querySelector("input").focus(); } else if (e.target === el) el.querySelector("input").focus(); };
+  const add = (inp, keepFocus = true) => { const v = inp.value.split(/[\n;]/).map(x => x.trim()).filter(Boolean); inp.value = ""; if (!v.length) return; v.forEach(x => { if (!chipVals[key].includes(x)) chipVals[key].push(x); }); draw(); if (keepFocus) el.querySelector("input").focus(); };
+  el.onkeydown = e => { if (e.target.tagName !== "INPUT") return;
+    if (e.key === "Enter") { e.preventDefault(); add(e.target); }
+    else if (e.key === "Backspace" && !e.target.value && chipVals[key].length) { chipVals[key].pop(); draw(); el.querySelector("input").focus(); } };
+  el.onfocusout = e => { const inp = e.target; if (inp.tagName === "INPUT" && inp.value.trim()) setTimeout(() => { if (inp.isConnected) add(inp, false); }, 0); };
+}
+const chipsOf = key => (chipVals[key] || []).slice();
+function setChips(key, vals) { const el = document.querySelector(`[data-chips="${key}"]`); if (el) chipBox(el, key, vals); }
+// ---- tabs
+document.querySelector(".s-tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (!b) return; showTab(b.dataset.tab); };
+function showTab(t) {
+  document.querySelectorAll(".s-tabs [data-tab]").forEach(x => { x.classList.toggle("on", x.dataset.tab === t); x.setAttribute("aria-selected", x.dataset.tab === t); });
+  document.querySelector(`.s-tabs [data-tab="${t}"]`)?.scrollIntoView({block: "nearest", inline: "nearest"});
+  document.querySelectorAll(".s-body [data-panel]").forEach(x => x.hidden = x.dataset.panel !== t);
+  document.querySelector(".s-body").scrollTop = 0;
+}
+// ---- drop-downs
+function fillSelect(id, opts, val) {
+  const el = $(id); if (!opts.some(o => o[0] === val)) opts = opts.concat([[val, String(val)]]).sort((a, b) => a[0] - b[0]);
+  el.innerHTML = opts.map(([v, l]) => `<option value="${v}" ${v === val ? "selected" : ""}>${esc(l)}</option>`).join("");
+}
+// ---- kinds of jobs as cards
+function trackRows() {
+  $("s-tracks").innerHTML = trackDraft.map((t, i) => `<div class="tcard" data-i="${i}">
+    <div class="thead"><div><label>Name</label><input data-f="label" value="${esc(t.label)}" placeholder="e.g. Outdoor industry"></div>
+      <button type="button" class="b quiet" data-del="${i}">Remove</button></div>
+    <label>Words to look for</label><div class="chips" data-tkw="${i}" data-ph="Add a word or phrase"></div>
+    <label>Only count jobs that mention one of these (optional)</label><div class="chips" data-treq="${i}" data-ph="Optional"></div></div>`).join("") ||
+    `<div class="hint">No kinds of jobs yet. Add one, or use "Fill in my settings from my resume" on the About you tab.</div>`;
+  trackDraft.forEach((t, i) => { chipBox(document.querySelector(`[data-tkw="${i}"]`), "tkw" + i, Object.keys(t.keywords || {})); chipBox(document.querySelector(`[data-treq="${i}"]`), "treq" + i, t.requireAny); });
+}
+function readTracks() {
+  document.querySelectorAll("#s-tracks .tcard").forEach(el => {
+    const i = +el.dataset.i, t = trackDraft[i], old = t.keywords || {}, kw = {};
+    chipsOf("tkw" + i).forEach(k => kw[k] = old[k] ?? 2);
+    t.label = el.querySelector('[data-f="label"]').value.trim() || "Jobs"; t.keywords = kw; t.requireAny = chipsOf("treq" + i);
+    if (!t.key) t.key = t.label.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 30) || "jobs";
+  });
+}
+$("s-tracks").addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (!d) return; readTracks(); trackDraft.splice(+d.dataset.del, 1); trackRows(); });
+$("s-addtrack").onclick = () => { readTracks(); trackDraft.push({key: "", label: "", keywords: {}, requireAny: []}); trackRows(); document.querySelector("#s-tracks .tcard:last-child input")?.focus(); };
+function renderSugg() {
+  const items = sugPending();
+  $("s-sugg").innerHTML = items.length ? items.map(c => `<div class="sugg" data-sn="${esc(c.name)}"><h4>${logoHtml(c.name)}${esc(c.name)} <span class="tag">${(c.tags || [])[0] === "outdoor" ? "Outdoor" : "AI / data"}</span></h4>
+      <div class="hint" style="margin:4px 0 0">${c.matches} of ${c.openings} open jobs fit your settings right now, for example:</div>
+      <ul>${(c.examples || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <div class="cl"><button type="button" class="b apply" data-sadd>Add to my search</button><button type="button" class="b quiet" data-sno>No thanks</button></div></div>`).join("")
+    : `<div class="hint">No new suggestions right now. The tracker checks again every Monday morning.</div>`;
+  const added = (settings || DEFAULT_SETTINGS).addCompanies || [];
+  $("s-added").innerHTML = added.length ? `<div class="chips">${added.map(c => `<span class="chip-t">${esc(c.name)}<button type="button" data-srm="${esc(c.name)}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("")}</div>`
+    : `<div class="hint" style="margin:0">None yet.</div>`;
+}
+$("s-sugg").addEventListener("click", e => {
+  const card = e.target.closest(".sugg"); if (!card) return;
+  const c = (suggestions?.items || []).find(x => x.name === card.dataset.sn); if (!c) return;
+  const S = settings || DEFAULT_SETTINGS;
+  if (e.target.closest("[data-sadd]")) {
+    patchSettings({addCompanies: [...(S.addCompanies || []), {name: c.name, ats: c.ats, slug: c.slug, tags: c.tags || []}]}).then(renderSugg);
+    toast(`Added ${esc(c.name)}. Your next search includes it.`);
+  } else if (e.target.closest("[data-sno]")) {
+    patchSettings({declinedCompanies: [...new Set([...(S.declinedCompanies || []), c.name])]}).then(renderSugg);
+  }
+  renderSugg();
+});
+$("s-added").addEventListener("click", e => {
+  const b = e.target.closest("[data-srm]"); if (!b) return;
+  const S = settings || DEFAULT_SETTINGS, n = b.dataset.srm;
+  patchSettings({addCompanies: (S.addCompanies || []).filter(c => c.name !== n), declinedCompanies: [...new Set([...(S.declinedCompanies || []), n])]}).then(renderSugg);
+  renderSugg();
+});
+document.getElementById("sugBanner").addEventListener("click", e => {
+  if (e.target.id === "welcomeGo") { fillSettings(DEFAULT_SETTINGS); showTab("you"); sdlg.showModal(); return; }
+  if (e.target.id === "sugOpen") { fillSettings(settings || DEFAULT_SETTINGS); showTab("cos"); sdlg.showModal(); } });
+function fillSettings(s) {
+  s = {...DEFAULT_SETTINGS, ...s}; const L = {...DEFAULT_SETTINGS.location, ...s.location}, S = {...DEFAULT_SETTINGS.setup, ...s.setup}, V = {...DEFAULT_SETTINGS.level, ...s.level};
+  $("s-name").value = s.name || ""; $("s-summary").value = s.summary || ""; $("p-text").value = profile || "";
+  renderSugg();
+  $("s-label").value = L.label || "";
+  setChips("places", L.keywords); setChips("exclude", L.exclude); setChips("nearby", L.nearby);
+  $("s-remote").checked = S.remote; $("s-hybrid").checked = S.hybrid; $("s-inperson").checked = S.inperson; $("s-anywhere").checked = !!S.remoteAnywhere;
+  fillSelect("s-pay", [[0, "Any pay"], ...[40,50,60,70,80,90,100,110,120,130,140,150].map(k => [k * 1000, `$${k},000 or more`])], Number(s.minPay) || 0);
+  fillSelect("s-years", [...Array(11).keys()].map(y => [y, y === 0 ? "0 years (entry level only)" : `${y} year${y > 1 ? "s" : ""}`]), Number(V.maxYears) || 0);
+  fillSelect("s-mgmt", [...Array(21).keys()].map(y => [y, y === 0 ? "None" : `${y} year${y > 1 ? "s" : ""}`]), Number(V.managementYears) || 0);
+  $("s-contract").checked = !!V.includeContract; $("s-intern").checked = !!V.includeInternships;
+  setChips("senior", V.excludeWords); setChips("entry", V.entryWords);
+  setChips("skills", s.skills); setChips("bg", s.backgroundWords); setChips("skip", s.excludeTitleWords); setChips("skipco", s.skipCompanies); setChips("searches", s.remoteSearches); setChips("terms", S.searchTerms);
+  fillSelect("s-age", [[14, "2 weeks"], [30, "1 month"], [60, "2 months"], [90, "3 months"], [180, "6 months"]], Number(s.maxAgeDays) || 60);
+  trackDraft = JSON.parse(JSON.stringify(s.tracks || [])); trackRows(); $("s-msg").textContent = ""; $("sSave").textContent = "Save settings";
+}
+function readSettings() {
+  readTracks();
+  const base = settings || DEFAULT_SETTINGS, lc = a => a.map(x => x.toLowerCase());
+  return {...base, name: $("s-name").value.trim(), summary: $("s-summary").value.trim(),
+    location: {label: $("s-label").value.trim(), keywords: lc(chipsOf("places")), exclude: lc(chipsOf("exclude")), nearby: lc(chipsOf("nearby"))},
+    setup: {remote: $("s-remote").checked, hybrid: $("s-hybrid").checked, inperson: $("s-inperson").checked, remoteAnywhere: $("s-anywhere").checked, searchTerms: chipsOf("terms")},
+    minPay: Number($("s-pay").value) || 0,
+    level: {...base.level, maxYears: Number($("s-years").value) || 0, managementYears: Number($("s-mgmt").value) || 0, includeContract: $("s-contract").checked, includeInternships: $("s-intern").checked,
+      excludeWords: chipsOf("senior"), entryWords: chipsOf("entry")},
+    skills: chipsOf("skills"), backgroundWords: chipsOf("bg"), excludeTitleWords: chipsOf("skip"), skipCompanies: chipsOf("skipco"),
+    remoteSearches: chipsOf("searches"), maxAgeDays: Number($("s-age").value) || 60,
+    tracks: trackDraft.filter(t => Object.keys(t.keywords || {}).length), updatedAt: Date.now()};
+}
+// what the search program reads (also written next to it on your computer)
+const settingsFile = () => JSON.stringify({...(settings || DEFAULT_SETTINGS), resumeText: profile || "", connections: Object.values(conns).map(c => c.company).filter(Boolean)});
+let onSettingsSaved = null;
+$("profOpen").onclick = () => { fillSettings(settings || DEFAULT_SETTINGS); showTab("you"); sdlg.showModal(); };
+$("pCancel").onclick = () => sdlg.close();
+$("sCancel2").onclick = () => sdlg.close();
+$("sForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const s = readSettings();
+  if (!s.location.keywords.length && (s.setup.hybrid || s.setup.inperson)) { showTab("loc"); $("s-msg").textContent = "Add at least one place for hybrid or in-person jobs, or turn those off under Work setup."; return; }
+  settings = s; profile = $("p-text").value.trim(); render();
+  $("sSave").textContent = "Saving…";
+  if (db) try { await db.doc(P.settings()).set(s); await db.doc(P.profile()).set({text: profile, updatedAt: Date.now()}); } catch (er) { fail(er); }
+  onSettingsSaved?.();
+  $("sSave").textContent = "Saved ✓"; $("s-msg").textContent = "Your next search uses these settings.";
+  setTimeout(() => { if (sdlg.open) sdlg.close(); }, 900);
+});
+// resume upload: PDF read in the page (pdf.js), or plain text
+async function pdfText(buf) {
+  if (!window.pdfjsLib) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const doc = await pdfjsLib.getDocument({data: buf}).promise; let out = [];
+  for (let i = 1; i <= Math.min(doc.numPages, 10); i++) { const c = await (await doc.getPage(i)).getTextContent(); out.push(c.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("")); }
+  return out.join("\n").replace(/[ \t]+/g, " ").trim();
+}
+const drop = $("s-drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f) readResume(f); });
+$("s-file").onchange = e => { const f = e.target.files[0]; if (f) readResume(f); e.target.value = ""; };
+async function readResume(f) {
+  const m = $("s-filemsg"); m.textContent = "Reading " + f.name + "…";
+  try {
+    const t = /pdf$/i.test(f.name) || f.type === "application/pdf" ? await pdfText(await f.arrayBuffer()) : await f.text();
+    if (!t) throw new Error("no text found");
+    $("p-text").value = t.slice(0, 20000); m.textContent = `Read ${f.name}. Click Save to keep it, or "Fill in settings from my resume" first.`;
+  } catch (er) { m.textContent = "Couldn't read that file (" + (er.message || er) + "). Copy and paste the text instead."; }
+}
+$("s-suggest").onclick = async () => {
+  const m = $("s-filemsg"), r = $("p-text").value.trim();
+  if (!sample) { m.textContent = "This needs Claude. Open the tracker in Claude to use it."; return; }
+  if (r.length < 80) { m.textContent = "Paste or upload your resume first."; return; }
+  m.textContent = "Reading your resume…";
+  try {
+    const v = await sample.json(`From this resume, suggest job-search settings. Return JSON only: {"name": first name, "summary": one line (age if stated, degree, main experience), "skills": 15-30 short lowercase skill keywords found in the resume, "backgroundWords": 6-14 lowercase words for the industries and work they've done, "managementYears": number of years managing people or 0, "tracks": 1-3 kinds of jobs that suit them, each {"label": short name, "keywords": 12-25 lowercase words or short phrases that appear in matching job titles or postings}}.\n\nRESUME:\n${r.slice(0, 12000)}`, {modelTier: "default"});
+    readTracks();
+    if (v.name && !$("s-name").value) $("s-name").value = v.name;
+    if (v.summary) $("s-summary").value = v.summary;
+    if (Array.isArray(v.skills)) setChips("skills", [...chipsOf("skills"), ...v.skills]);
+    if (Array.isArray(v.backgroundWords)) setChips("bg", [...chipsOf("bg"), ...v.backgroundWords]);
+    if (v.managementYears && !Number($("s-mgmt").value)) fillSelect("s-mgmt", [...Array(21).keys()].map(y => [y, y === 0 ? "None" : `${y} year${y > 1 ? "s" : ""}`]), Math.min(20, Math.round(v.managementYears)));
+    if (Array.isArray(v.tracks) && !trackDraft.length) { trackDraft = v.tracks.map(t => ({key: "", label: String(t.label || "Jobs"), keywords: Object.fromEntries((t.keywords || []).map(k => [String(k), 2])), requireAny: []})); trackRows(); }
+    m.textContent = "Filled in from your resume. Check the Kinds of jobs and More tabs, then Save settings.";
+  } catch (er) { m.textContent = er?.code === "not_granted" ? "Allow the page to ask Claude, then try again." : "Couldn't read it just now. Try again."; }
+};
+(async () => { sample = await window.claude?.use?.("sample"); if (sample) render(); })();
+
+// your data: saved / applied jobs, settings, and the morning search results (owner only), all private to you
+let cloudRun = null, loaded = false;
+function setSub() {
+  const fmt = d => `${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}, ${d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}`;
+  const parts = [];
+  if (cloudRun?.runAt) parts.push(`${baseJobs.length} matches from the morning search · ${fmt(new Date(cloudRun.runAt))}`);
+  if (localRun?.runAt) parts.push(`your computer's search ${fmt(new Date(localRun.runAt))}`);
+  document.getElementById("sub").textContent = parts.length ? parts.join(" · ") : loaded ? "No searches yet. Set up your search in Settings, then click Run search now." : "Loading…";
+}
+function welcomeHtml() {
+  if (!loaded || settings) return "";
+  return `<div class="banner welcome"><span><b>Welcome!</b> Start in Settings: add your resume and say where and what kind of work you want. Then install the app and click <b>Run search now</b>.</span><button class="b apply" id="welcomeGo">Open Settings</button></div>`;
+}
+render();
+(async () => {
+  db = await window.claude?.use?.("db");
+  const user = await window.claude?.use?.("user");
+  const uid = await user?.id?.().catch(() => null);
+  if (!db || !uid) { loaded = true; setSub(); document.getElementById("warn").innerHTML = `<div class="warn">Sign in to Claude to save your settings and jobs. Changes in this view won't be kept.</div>`; db = null; render(); return; }
+  U = "data/users/" + uid + "/";
+  const t = setTimeout(() => { document.getElementById("warn").innerHTML = `<div class="warn">Still loading your saved jobs…</div>`; }, 10000);
+  db.collection(P.tracker()).onSnapshot(snap => {
+    if (!snap.metadata?.fromCache) { clearTimeout(t); document.getElementById("warn").innerHTML = ""; }
+    const next = {};
+    snap.docs.forEach(d => next[d.id] = d.data());
+    // keep unsaved note typing in place
+    if (document.activeElement?.dataset?.do === "notes" || document.activeElement?.dataset?.edit) return;
+    track = next; render();
+  }, e => { clearTimeout(t); fail(e); });
+  db.collection(P.fits()).onSnapshot(snap => { const n = {}; snap.docs.forEach(d => n[d.id] = d.data()); fits = n; render(); }, () => {});
+  // morning search results, saved in chunks (c0, c1, ...) plus "run" (time, stats, open postings)
+  db.collection(P.cloud()).onSnapshot(snap => {
+    const docs = snap.docs.map(d => [d.id, d.data()]), run = docs.find(([id]) => id === "run");
+    baseJobs = docs.filter(([id]) => /^c\d+$/.test(id)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1)).flatMap(([, d]) => d.jobs || []);
+    cloudRun = run ? run[1] : null;
+    (cloudRun?.alive || []).forEach(x => aliveSet.add(x)); (cloudRun?.checked || []).forEach(x => checkedSet.add(x));
+    rebuildJobs(); setSub(); render();
+  }, () => {});
+  db.collection(P.localjobs()).onSnapshot(snap => {
+    const old = Date.now() - 4 * 864e5, keep = [];
+    snap.docs.forEach(d => { const j = d.data(); if ((j.savedAt || 0) < old) db.collection(P.localjobs()).doc(d.id).delete().catch(() => {}); else keep.push(j); });
+    savedExtra.clear(); keep.forEach(j => j.id && savedExtra.set(j.id, j)); rebuildJobs(); render();
+  }, () => {});
+  db.doc(P.localrun()).onSnapshot(d => { if (!d.exists) return; const v = d.data();
+    if (Date.now() - new Date(v.runAt) < 4 * 864e5) { (v.alive || []).forEach(x => aliveSet.add(x)); (v.checked || []).forEach(x => checkedSet.add(x)); render(); } }, () => {});
+  db.doc(P.settings()).onSnapshot(d => { loaded = true; settings = d.exists ? d.data() : null; setSub(); render(); }, () => { loaded = true; setSub(); render(); });
+  db.doc(P.suggestions()).onSnapshot(d => { if (d.exists) { suggestions = d.data(); render(); } }, () => {});
+  db.doc(P.profile()).onSnapshot(d => { if (d.exists) { profile = String(d.data().text || ""); } }, () => {});
+  db.collection(P.connections()).onSnapshot(snap => {
+    const next = {}; snap.docs.forEach(d => next[d.id] = d.data()); conns = next; render();
+  }, e => fail(e));
+})();
+// ---- Desktop app: run the search on this computer and show the results right away
+let localRun = null;
+const FOLDER_KEY = "jt-folder";
+let folder = "~/Desktop/JobSearch"; try { folder = localStorage.getItem(FOLDER_KEY) || folder; } catch (e) {}
+// The list = the morning search + your computer's latest run (saved in Claude for 4 days).
+const savedExtra = new Map();
+function rebuildJobs() {
+  const seen = new Set(), out = [];
+  for (const j of [...baseJobs, ...(localRun?.jobs || []), ...savedExtra.values()]) if (j && j.id && !seen.has(j.id)) { seen.add(j.id); out.push(j); }
+  jobs = out.sort((a, b) => (b.score || 0) - (a.score || 0));
+}
+// Save a run from your computer into Claude right away, so every device sees it (kept 4 days;
+// the morning update folds it into the main list).
+async function saveRun(d, extra) {
+  if (!db) return;
+  try {
+    await db.doc(P.localrun()).set({runAt: d.runAt, stats: d.stats || "", alive: d.alive || [], checked: d.checked || []});
+    // your latest run replaces the previous one, so jobs your settings no longer allow drop off
+    const keepIds = new Set(extra.map(j => j.id));
+    for (const id of [...savedExtra.keys()]) if (!keepIds.has(id)) await db.collection(P.localjobs()).doc(id).delete();
+    for (const j of extra) await db.collection(P.localjobs()).doc(j.id).set({...j, savedAt: Date.now()});
+  } catch (e) { fail(e); }
+}
+function mergeLocal(d, persist) {
+  if (!d || !Array.isArray(d.jobs)) return;
+  localRun = d;
+  (d.alive || []).forEach(x => aliveSet.add(x)); (d.checked || []).forEach(x => checkedSet.add(x));
+  const before = new Set(baseJobs.map(j => j.id));
+  const extra = d.jobs.filter(j => !before.has(j.id));
+  if (persist) { savedExtra.clear(); saveRun(d, extra); }
+  rebuildJobs(); setSub(); render();
+}
+function drawIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "#1d4ed8"; g.beginPath(); g.roundRect(8, 8, 240, 240, 52); g.fill();
+  g.fillStyle = "#ffffff"; g.beginPath(); g.moveTo(40, 196); g.lineTo(108, 84); g.lineTo(142, 136); g.lineTo(164, 108); g.lineTo(216, 196); g.closePath(); g.fill();
+  g.fillStyle = "#e2530a"; g.beginPath(); g.arc(188, 70, 22, 0, Math.PI * 2); g.fill();
+  return c.toDataURL("image/png");
+}
+(async () => {
+  const desktop = await window.claude?.use?.("desktop");
+  const runBtn = document.getElementById("runBtn"), installBtn = document.getElementById("installBtn");
+  const panel = $("runPanel");
+  // big status panel: title, subline, bar (fraction 0..1, or null = moving stripe), count, time left
+  const show = ({title, sub = "", frac = null, count = "", eta = "", state = ""}) => {
+    panel.hidden = false; panel.className = "runp " + state;
+    $("rp-title").textContent = title; $("rp-sub").textContent = sub; $("rp-count").textContent = count; $("rp-eta").textContent = eta;
+    $("rp-bar").classList.toggle("ind", frac == null); $("rp-fill").style.width = frac == null ? "" : Math.round(frac * 100) + "%";
+  };
+  const say = (t) => { if (t) show({title: t, state: /didn't|Couldn't|error|needs/i.test(t) ? "err" : ""}); $("rp-close").hidden = false; $("rp-cancel").hidden = true; };
+  $("rp-close").onclick = () => { panel.hidden = true; };
+  if (!desktop?.fs) {
+    const offer = async (state) => {
+      if (state === "opened" || state === "cancelled") return;
+      const open = state === "installed" && desktop.install.open;
+      if (open || state === "available") {
+        installBtn.hidden = false; installBtn.textContent = open ? "Open app" : "Install as app";
+        installBtn.title = "The app can run the search on your computer and show the results right away";
+        installBtn.onclick = () => desktop.install[open ? "open" : "request"]().then(offer, () => {});
+      }
+    };
+    offer(await desktop?.install?.state?.().catch(() => "unavailable"));
+    return;
+  }
+  desktop.app?.dock?.setIcon?.(drawIcon()).catch(() => {});
+  runBtn.hidden = false;
+  let win = false, home = "";
+  try { win = (await desktop.os.platform()) === "win32"; } catch (e) {}
+  // On a Mac the program lives in ~/JobSearch: macOS blocks the 5 AM job from reading the Desktop folder.
+  let custom = null; try { custom = localStorage.getItem(FOLDER_KEY); } catch (e) {}
+  if (!win && !custom) folder = "~/JobSearch";
+  const abs = async (p) => { if (!p.startsWith("~/")) return p; if (!home) home = await desktop.os.homedir(); return home + (win ? "\\" : "/") + p.slice(2).replace(/\//g, win ? "\\" : "/"); };
+  const loadLocal = async (persist) => {
+    try { mergeLocal(JSON.parse(await desktop.fs.readFile(folder + "/output/jobs.json", "utf8")), persist); } catch (e) {}
+  };
+  // show your computer's latest results when the app opens (reading needs your OK once)
+  try { if ((await desktop.permissions.state("full-access")) === "granted") { await loadLocal(); installAppUpdate(); } } catch (e) {}
+  // First run on a new computer: copy the program into Desktop/JobSearch, make sure Python is there,
+  // and schedule the daily 5 AM search.
+  const SETUP_FILES = ["jobsearch.py", "toml39.py", "profile.toml", "companies.toml", "fits.json", "not_interested.txt", "README.md", "run_job_search.bat", "setup_daily_run.bat", "run_job_search.sh", "version.txt"];
+  // Program files refreshed when a newer version is published (your settings, fits and skip list are never touched)
+  const UPDATE_FILES = ["jobsearch.py", "toml39.py", "profile.toml", "companies.toml", "README.md", "run_job_search.sh"];
+  async function updateProgram() {
+    try {
+      const r = await fetch("setup/version.txt", {cache: "no-store"}); if (!r.ok) return;
+      const want = (await r.text()).trim();
+      let have = ""; try { have = (await desktop.fs.readFile(folder + "/version.txt", "utf8")).trim(); } catch (e) {}
+      if (!want || want === have) return;
+      say("Updating the job search program to the newest version…");
+      const got = [];
+      for (const f of UPDATE_FILES) { const x = await fetch("setup/" + f, {cache: "no-store"}); if (!x.ok) return; got.push([f, await x.text()]); }
+      for (const [f, text] of got) await desktop.fs.writeFile(folder + "/" + f, text, "utf8");
+      await desktop.fs.writeFile(folder + "/version.txt", want, "utf8");
+    } catch (e) {}  // an update that can't finish leaves the working copy as it was
+  }
+  // New app screens: the search program downloads them from GitHub into app/; a copy you own then saves itself as that version.
+  async function installAppUpdate() {
+    try {
+      if (!GITHUB_REPO || APP_VERSION === "dev") return;
+      const want = (await desktop.fs.readFile(folder + "/app/version.txt", "utf8")).trim();
+      if (!want || want === APP_VERSION) return;
+      if (await fetch("setup/version.txt", {cache: "no-store"}).then(r => r.ok, () => false)) return;  // the original app updates itself
+      const user = await claude.use("user");
+      if (!(await user?.isOwner?.())) return;
+      const art = await claude.use("artifact"); if (!art) return;
+      const page = await desktop.fs.readFile(folder + "/app/index.html", "utf8");
+      if (!page.includes(`const APP_VERSION = "${want}"`)) return;  // half-downloaded
+      let news = ""; try { news = (await desktop.fs.readFile(folder + "/app/whatsnew.txt", "utf8")).trim(); } catch (e) {}
+      try { localStorage.setItem("jt-news", JSON.stringify({v: want, news})); } catch (e) {}
+      await art.publish(SKELETON + page + "</body></html>");
+    } catch (e) {}  // an update that can't install now is tried again next time
+  }
+  // A Mac needs Apple's free command line tools for python3. If they're missing, Apple's installer window opens.
+  const MAC_TOOLS_MSG = "Your Mac needs Apple's free developer tools for Python. Click Install in the window Apple just opened, wait for it to finish (5 to 10 minutes), then click Run search now again.";
+  async function macPython() {
+    const r = await desktop.childProcess.exec(`cd "${await abs(folder)}" && /bin/bash -c 'for p in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do [ -x "$p" ] && "$p" -c "import sys; sys.exit(sys.version_info < (3, 9))" 2>/dev/null && { echo OK; exit 0; }; done; xcode-select -p >/dev/null 2>&1 && /usr/bin/python3 -c "import sys; sys.exit(sys.version_info < (3, 9))" 2>/dev/null && echo OK'`, {timeout: 60000}).catch(() => ({stdout: ""}));
+    if (/OK/.test(r.stdout || "")) return true;
+    say("Opening Apple's installer for the developer tools Python needs…");
+    await desktop.childProcess.exec("xcode-select --install", {timeout: 30000}).catch(() => {});
+    return false;
+  }
+  async function setUp() {
+    runBtn.disabled = true; runBtn.textContent = "Setting up…";
+    try {
+      say("Setting up this computer: copying the job search program to your Desktop…");
+      await desktop.fs.mkdir(folder + "/output", {recursive: true});
+      const own = await fetch("setup/version.txt", {cache: "no-store"}).then(r => r.ok, () => false);
+      if (own) {
+        for (const f of SETUP_FILES) {
+          const r = await fetch("setup/" + f); if (!r.ok) throw new Error("couldn't get " + f);
+          await desktop.fs.writeFile(folder + "/" + f, await r.text(), "utf8");
+        }
+      } else {
+        // a copy made in your own Claude: download the program from GitHub
+        if (!GITHUB_REPO) throw new Error("this copy doesn't say where to download the program from.");
+        const dir = await abs(folder), sep = win ? "\\" : "/";
+        for (const f of SETUP_FILES) {
+          const r = await desktop.childProcess.exec(`${win ? "curl.exe" : "curl"} -fsSL --retry 2 -o "${dir}${sep}${f}" "${GH("program/" + f)}"`, {timeout: 120000}).catch(e => ({code: 1, stderr: String(e)}));
+          if (r.code) throw new Error("couldn't download " + f + ". Check your internet connection and try again.");
+        }
+      }
+      if (GITHUB_REPO) await desktop.fs.writeFile(folder + "/update_from.txt", GITHUB_REPO, "utf8");
+      if (win) {
+        const py = await desktop.childProcess.exec(`if exist "%LOCALAPPDATA%\\Programs\\Python\\Python312\\python.exe" ("%LOCALAPPDATA%\\Programs\\Python\\Python312\\python.exe" --version) else (python --version)`, {timeout: 30000}).catch(() => ({stdout: "", stderr: ""}));
+        const m = /Python 3\.(\d+)/.exec(py.stdout + py.stderr);
+        if (!m || Number(m[1]) < 11) {
+          say("Installing Python 3.12 (a few minutes)…");
+          const ins = await desktop.childProcess.exec("winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements", {timeout: 900000});
+          if (ins.code !== 0 && !/already installed/i.test(ins.stdout)) throw new Error("Python didn't install. Install it from python.org, then click Run search now again.");
+        }
+        say("Scheduling the daily 5 AM search…");
+        const dir = await abs(folder);
+        const ps = `$a=New-ScheduledTaskAction -Execute '${dir}\\run_job_search.bat'; $t=New-ScheduledTaskTrigger -Daily -At 5:00am; $s=New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName 'Job Search' -Action $a -Trigger $t -Settings $s -Force | Out-Null`;
+        await desktop.childProcess.exec(`powershell -NoProfile -ExecutionPolicy Bypass -Command "${ps}"`, {timeout: 60000});
+      } else {
+        if (!(await macPython())) throw new Error(MAC_TOOLS_MSG);
+        say("Scheduling the daily 5 AM search…");
+        const dir = await abs(folder), home2 = await desktop.os.homedir();
+        const label = "com.jobtracker.search", plist = `${home2}/Library/LaunchAgents/${label}.plist`;
+        const x = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+        await desktop.fs.mkdir(`${home2}/Library/LaunchAgents`, {recursive: true});
+        await desktop.fs.writeFile(plist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>${label}</string>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>${x(dir)}/run_job_search.sh</string></array>
+<key>StartCalendarInterval</key><dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>0</integer></dict>
+</dict></plist>
+`, "utf8");
+        await desktop.childProcess.exec(`launchctl unload "${plist}" 2>/dev/null; launchctl load -w "${plist}"`, {timeout: 30000}).catch(() => {});
+      }
+      return true;
+    } catch (e) {
+      say("Setup didn't finish: " + (e.message || e));
+      runBtn.disabled = false; runBtn.textContent = "Run search now";
+      return false;
+    }
+  }
+  // keep the settings file next to the program current, so the 5 AM run uses them too
+  onSettingsSaved = async () => { try { if ((await desktop.permissions.state("full-access")) === "granted" && await desktop.fs.exists(folder + "/jobsearch.py")) await desktop.fs.writeFile(folder + "/settings.json", settingsFile(), "utf8"); } catch (e) {} };
+  let busyRun = false;
+  runBtn.onclick = async () => {
+    if (busyRun) return;
+    try {
+      if (!settings) { say("First, set up your search: open Settings, add your resume and where you want to work, and save."); fillSettings(DEFAULT_SETTINGS); showTab("you"); sdlg.showModal(); return; }
+      const macPlist = win ? "" : (await desktop.os.homedir()) + "/Library/LaunchAgents/com.jobtracker.search.plist";
+      if (!(await desktop.fs.exists(folder + "/jobsearch.py")) || (!win && !(await desktop.fs.exists(macPlist)))) {
+        if (!(await setUp())) return;
+      } else await updateProgram();
+    } catch (e) { say(e.message.startsWith("EPERM") ? "The app needs your OK to run the search. Click Run search now again and choose Allow." : "Couldn't reach your files: " + e.message); return; }
+    if (settings) { try { await desktop.fs.writeFile(folder + "/settings.json", settingsFile(), "utf8"); } catch (e) {} }
+    if (GITHUB_REPO) { try { await desktop.fs.writeFile(folder + "/update_from.txt", GITHUB_REPO, "utf8"); } catch (e) {} }
+    busyRun = true; runBtn.disabled = true; runBtn.textContent = "Searching…";
+    let times = []; try { times = JSON.parse(localStorage.getItem("jt-run-times") || "[]"); } catch (e) {}
+    const est = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 210;  // seconds
+    const t0 = Date.now(); let total = 0, n = 0, current = "", phase = "boards", buf = "";
+    const fmtLeft = secs => secs <= 45 ? "Less than a minute left" : `About ${Math.round(secs / 60)} min left`;
+    const tick = () => {
+      const el = (Date.now() - t0) / 1000;
+      const frac = phase === "scoring" ? 0.97 : total ? Math.min(0.95, n / total) : Math.min(0.9, el / est);
+      // blend your usual run time with this run's pace once it has some progress
+      let left = Math.max(5, est - el);
+      if (frac > 0.15) left = 0.5 * left + 0.5 * Math.max(5, el / frac - el);
+      show({title: phase === "scoring" ? "Ranking your matches…" : "Searching job boards…",
+        sub: phase === "scoring" ? "Scoring each opening against your settings" : current ? `Checking ${current}…` : "Starting up…",
+        frac, count: total ? `${Math.min(n, total)} of ${total} job boards checked` : `${n} job boards checked`, eta: fmtLeft(left)});
+    };
+    $("rp-close").hidden = true; $("rp-cancel").hidden = false; $("rp-actions").innerHTML = "";
+    tick(); const timer = setInterval(tick, 1000);
+    const cmd = win
+      ? `if exist "%LOCALAPPDATA%\\Programs\\Python\\Python312\\python.exe" ("%LOCALAPPDATA%\\Programs\\Python\\Python312\\python.exe" -u jobsearch.py --lean) else (python -u jobsearch.py --lean)`
+      : `/bin/bash run_job_search.sh now`;
+    let cancelled = false, proc = null;
+    const done = (msg, ok) => {
+      clearInterval(timer); busyRun = false; runBtn.disabled = false; runBtn.textContent = "Run search now";
+      $("rp-cancel").hidden = true; $("rp-close").hidden = false;
+      if (ok) {
+        const secs = (Date.now() - t0) / 1000; times = times.concat(secs).slice(-5);
+        try { localStorage.setItem("jt-run-times", JSON.stringify(times)); } catch (e) {}
+        const all = localRun?.jobs || [], fresh = all.filter(j => j.new).length;
+        show({title: `Done: ${all.length} matches, ${fresh} new`, sub: `Took ${Math.max(1, Math.round(secs / 60))} min · ${localRun?.stats || ""}`, frac: 1, count: total ? `${total} of ${total} job boards checked` : "", state: "done"});
+        $("rp-actions").innerHTML = fresh ? `<button class="b apply" id="rp-new">Show new jobs</button>` : "";
+        const nb = $("rp-new"); if (nb) nb.onclick = () => { view = "search"; newOnly = true; savePref(); render(); panel.hidden = true; };
+      } else show({title: msg, frac: cancelled ? 0 : 1, state: cancelled ? "" : "err"});
+    };
+    $("rp-cancel").onclick = async () => { cancelled = true; try { await proc?.kill(); } catch (e) {} };
+    try {
+      proc = desktop.childProcess.spawn(cmd, [], {cwd: await abs(folder), shell: true});
+      let err = "";
+      proc.stdout.on("data", ch => {
+        buf += ch; const lines = buf.split(/\r?\n/); buf = lines.pop();
+        for (const ln of lines) {
+          let m;
+          if ((m = /^PROGRESS total (\d+)/.exec(ln))) total = +m[1];
+          else if ((m = /^PROGRESS done (.+)/.exec(ln))) { n++; current = m[1].replace(/\s*\(.*$/, ""); if (total && n >= total) phase = "scoring"; }
+          else if (!total && /openings$/.test(ln)) n++;
+          else if (/^Added|openings scanned/.test(ln)) phase = "scoring";
+        }
+        tick();
+      });
+      proc.stderr.on("data", ch => { err = (err + ch).slice(-400); });
+      proc.on("error", e => done("Couldn't start the search: " + e.message));
+      proc.on("exit", async code => {
+        if (cancelled) return done("Search cancelled", false);
+        if (code === 0) { await loadLocal(true); done("", true); installAppUpdate(); }
+        else done("The search stopped with an error. " + (/NO_PYTHON/.test(err) ? MAC_TOOLS_MSG : /not recognized|not found/i.test(err) ? "Python isn't installed on this computer." : ""), false);
+      });
+    } catch (e) { done("Couldn't start the search: " + e.message, false); }
+  };
+})();
+
+}
+</script>

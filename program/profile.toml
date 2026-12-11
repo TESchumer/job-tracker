@@ -1,0 +1,79 @@
+# Your job search profile. Edit freely, then run:  python jobsearch.py
+# Lines starting with # are comments. Keywords are matched case-insensitively.
+
+[person]
+name = ""
+summary = ""
+
+[location]
+# Where you can work in person (hybrid / on-site). Matched against the job's location text.
+# Your places are set in the Job Tracker (Settings > Location); these are only fallbacks.
+# Most postings just say "New York, NY", which almost always means a Manhattan office, so those count.
+city_keywords = []
+# Other boroughs and nearby places: hybrid / in-person jobs that name these are left out.
+city_exclude = []
+# Nearby towns (also set in Settings).
+nearby_keywords = []
+# Remote jobs: any company, based anywhere, as long as you can work it from the US
+# (remote roles limited to another country's residents are skipped).
+allow_remote = true
+remote_ok_regions = ["us", "usa", "united states", "u.s.", "north america", "americas", "anywhere", "worldwide", "global", "remote"]
+# Points by work arrangement. Remote and hybrid are the ideal; in-person jobs are kept but ranked lower.
+# "unknown" = the posting doesn't say whether it's hybrid or in person.
+points = { remote = 5, nyc_hybrid = 5, nyc_unknown = 3, nyc_onsite = 1, nearby_hybrid = 3, nearby_unknown = 1, nearby_onsite = -1, other = -2 }
+# Set to true to also see jobs elsewhere in the US (they get a low score).
+include_other_us_locations = false
+
+[level]
+# Titles with these words are dropped (too senior for an entry-level move).
+exclude_title_words = ["senior", "sr", "sr.", "staff", "principal", "director", "head of", "vp", "vice president", "chief", "distinguished", "architect", "lead", "group product manager", "iii", "iv", "manager ii", "manager iii"]
+# Titles with these words get a small penalty but are kept.
+# "manager" is not penalized: you have 2 years as a production manager.
+penalize_title_words = ["counsel", "attorney", "ii"]
+# Titles with these words get a boost.
+entry_title_words = ["associate", "coordinator", "assistant", "junior", "jr", "entry", "new grad", "graduate", "analyst", "specialist", "apprentice", "trainee", "rotational", "fellow", "i", "trainer", "tutor", "annotator", "rater", "evaluator", "reviewer", "developer i", "engineer i"]
+# Drop jobs asking for at least this many years of experience.
+max_years_required = 4
+include_internships = false
+include_contract = false   # false = salaried, full-time employee roles only (drops contract, freelance, temp, hourly, part-time)
+
+# Your management experience. Jobs asking for up to this many years of management get a boost,
+# and manager-level titles (not senior) are treated as a fit instead of a stretch.
+[experience]
+management_years = 0
+manager_title_words = ["production manager", "operations manager", "project manager", "program manager", "assistant manager", "associate manager", "manager", "team lead"]
+
+[filters]
+# Jobs whose title contains any of these are dropped (store floor, warehouse, etc.).
+exclude_title_words = ["store", "retail associate", "sales associate", "cashier", "keyholder", "key holder", "stock", "warehouse", "distribution center", "driver", "seasonal", "part time", "part-time", "stylist", "supervisor", "mechanic", "lift operator", "ski instructor", "boot fitter", "security officer", "nurse", "physician", "clinical", "voice actor", "language specialist", "language expert", "translator", "linguist", "native speaker", "language", "co-op", "clearance required"]
+# Drop postings older than this many days (when the source gives a date).
+max_age_days = 60
+
+# Skills from your background. Each one found in a job description adds a point.
+# Update this when your new resume is ready (or drop resume.txt next to this file).
+[skills]
+list = []
+
+# Your two search tracks. Each job is scored against both and gets the better one.
+# Keyword weights: title matches count double.
+# Kinds of jobs are set in the Job Tracker (Settings > Kinds of jobs).
+[tracks]
+
+[background]
+bonus = 3
+keywords = []
+
+# Searches sent to Himalayas (a remote-jobs site that covers many companies not listed in companies.toml).
+[himalayas]
+enabled = true
+queries = []
+
+# Searches run on Workday job boards (VF Corp, Patagonia). Workday has no "list all" feed.
+[workday]
+search_terms = ["Remote"]
+
+[output]
+folder = "output"
+min_score = 10          # hide weaker matches
+max_per_company = 6     # so a few big companies don't fill the whole list
+top_n_console = 25

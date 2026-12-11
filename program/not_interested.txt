@@ -1,0 +1,5 @@
+# Jobs and companies to leave out of every report. One per line.
+#   A job link (copy it from the report)     hides that one job
+#   company: Some Company                    hides every job at that company
+#   title: sales                             hides any job whose title contains the word
+# Lines starting with # are ignored.

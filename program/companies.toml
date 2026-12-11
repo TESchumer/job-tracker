@@ -1,0 +1,92 @@
+# Companies the program checks directly on their own job boards.
+# ats = which job-board system they use: greenhouse, lever, ashby, workable, smartrecruiters, workday
+# slug = the company's id on that system (the part of their careers URL)
+# tags = "outdoor" and/or "ai" (gives the matching track's company bonus)
+# To add a company, copy a line and change it. A wrong slug just prints a warning.
+
+companies = [
+  # ---- Connection companies: add them in the Job Tracker's Connections tab and every opening there is shown, flagged ----
+  # NewsBank uses ADP. slug = "<cid>/<ccId>" from its careers page.
+  { name = "NewsBank", ats = "adp", slug = "09fae849-7d74-49f9-8d86-5f01ce9a4348/19000101_000003", tags = [], careers_url = "https://www.newsbank.com/work-newsbank" },
+
+  # ---- Amer Sports family ----
+  { name = "Amer Sports (Salomon, Atomic, Peak Performance, ...)", ats = "workable", slug = "amer-sports", tags = ["outdoor"] },
+  { name = "Salomon", ats = "smartrecruiters", slug = "Salomon", tags = ["outdoor"] },
+  { name = "Arc'teryx", ats = "lever", slug = "arcteryx.com", tags = ["outdoor"] },
+  # Wilson uses iCIMS, which has no public feed. Check by hand: https://careers-wilson.icims.com/jobs/search
+
+  # ---- Other outdoor / active brands ----
+  { name = "VF Corp (The North Face, Timberland, Vans, JanSport)", ats = "workday", slug = "vfc.wd5/vfc/vfc_careers", tags = ["outdoor"] },
+  { name = "Patagonia", ats = "workday", slug = "patagonia.wd503/patagonia/PWCareers", tags = ["outdoor"] },
+  # Workday boards below often block cloud servers with a security check; they work when you run the script at home.
+  { name = "Columbia Sportswear (Columbia, Sorel, Mountain Hardwear, prAna)", ats = "workday", slug = "columbiasportswearcompany.wd5/columbiasportswearcompany/CSC_Careers", tags = ["outdoor"] },
+  { name = "Deckers (HOKA, Teva, UGG)", ats = "workday", slug = "deckers.wd5/deckers/Deckers", tags = ["outdoor"] },
+  { name = "YETI", ats = "workday", slug = "yeticoolers.wd5/yeticoolers/YETI", tags = ["outdoor"] },
+  { name = "Wolverine Worldwide (Merrell, Saucony, Chaco)", ats = "workday", slug = "wwwinc.wd1/wwwinc/WWW", tags = ["outdoor"] },
+  # Added 2026-12-11. Workday boards block the cloud, so these are searched when the program runs on your computer.
+  { name = "Smartwool", ats = "workday", slug = "vfc.wd5/vfc/smartwool_careers", tags = ["outdoor"] },
+  { name = "Revelyst (Bushnell, Camp Chef, CamelBak, Foresight)", ats = "workday", slug = "vistaoutdoor.wd1/vistaoutdoor/EXTERNAL_REVELYST", tags = ["outdoor"] },
+  { name = "Simms Fishing", ats = "workday", slug = "vistaoutdoor.wd1/vistaoutdoor/EXTERNAL_SIMMS", tags = ["outdoor"] },
+  { name = "POWDR (ski resorts)", ats = "workday", slug = "powdr.wd12/powdr/POWDR_Careers", tags = ["outdoor"] },
+  { name = "Alterra Mountain Company (Ikon Pass)", ats = "workday", slug = "alterra.wd1/alterra/AlterraMountainCompany", tags = ["outdoor"] },
+  { name = "L.L.Bean", ats = "workday", slug = "llbean.wd1/llbean/LLBean_Careers", tags = ["outdoor"] },
+  { name = "DICK'S Sporting Goods", ats = "workday", slug = "dickssportinggoods.wd1/dickssportinggoods/DSG", tags = ["outdoor"] },
+  { name = "Specialized Bicycles", ats = "workday", slug = "specialized.wd5/specialized/Specialized_External_Career_Site", tags = ["outdoor"] },
+  { name = "Trek Bicycle", ats = "workday", slug = "trekbikes.wd1/trekbikes/TREK", tags = ["outdoor"] },
+  { name = "Polaris", ats = "workday", slug = "polaris.wd5/polaris/PolarisJobs", tags = ["outdoor"] },
+  { name = "Brunswick (boats, Mercury Marine)", ats = "workday", slug = "brunswick.wd1/brunswick/search", tags = ["outdoor"] },
+  { name = "Kontoor Brands (Helly Hansen)", ats = "workday", slug = "kbi.wd5/kbi/Kontoor", tags = ["outdoor"] },
+  { name = "Acushnet (Titleist, FootJoy)", ats = "workday", slug = "acushnetgolf.wd12/acushnetgolf/ACU", tags = ["outdoor"] },
+  { name = "Topgolf Callaway Brands", ats = "workday", slug = "tcbrands.wd1/tcbrands/callaway-careers", tags = ["outdoor"] },
+  # Sites with no public feed: read the job data built into each job page (ats = "jsonld"). Searched from your computer.
+  { name = "Vail Resorts", ats = "jsonld", slug = "https://jobs.jobvite.com/vail-resorts/jobs", link = "/vail-resorts/job/", tags = ["outdoor"] },
+  { name = "Wilson Sporting Goods", ats = "jsonld", slug = "https://careers-wilson.icims.com/jobs/search?ss=1&in_iframe=1", link = "/jobs/\\d+/", suffix = "?in_iframe=1", tags = ["outdoor"] },
+  { name = "REI Co-op", ats = "jibe", slug = "www.rei.jobs", tags = ["outdoor"] },
+  { name = "Canada Goose", ats = "smartrecruiters", slug = "canadagooseinc", tags = ["outdoor"] },
+  { name = "Aventon (e-bikes)", ats = "lever", slug = "aventon", tags = ["outdoor"] },
+  { name = "On (running)", ats = "greenhouse", slug = "onrunning", tags = ["outdoor"] },
+  { name = "Brooks Running", ats = "lever", slug = "brooksrunning", tags = ["outdoor"] },
+  { name = "onX Maps", ats = "greenhouse", slug = "onxmaps", tags = ["outdoor", "ai"] },
+  { name = "Strava", ats = "ashby", slug = "strava", tags = ["outdoor"] },
+  { name = "AllTrails", ats = "lever", slug = "alltrails", tags = ["outdoor"] },
+  { name = "Outside Inc.", ats = "greenhouse", slug = "outside", tags = ["outdoor"] },
+  { name = "Filson", ats = "greenhouse", slug = "filson", tags = ["outdoor"] },
+  { name = "Peak Design", ats = "greenhouse", slug = "peakdesign", tags = ["outdoor"] },
+  { name = "Fenix Outdoor (Fjallraven, Hanwag)", ats = "smartrecruiters", slug = "fenix", tags = ["outdoor"] },
+  { name = "Cannondale", ats = "greenhouse", slug = "cannondale", tags = ["outdoor"] },
+  { name = "Peloton", ats = "greenhouse", slug = "peloton", tags = ["outdoor"] },
+  { name = "WHOOP", ats = "ashby", slug = "whoop", tags = ["outdoor", "ai"] },
+  { name = "Oura", ats = "greenhouse", slug = "oura", tags = ["outdoor"] },
+  { name = "Zwift", ats = "greenhouse", slug = "zwift", tags = ["outdoor"] },
+  { name = "Tonal", ats = "ashby", slug = "tonal", tags = ["outdoor"] },
+  { name = "ClassPass", ats = "ashby", slug = "classpass", tags = ["outdoor"] },
+
+  # ---- AI training / data labeling ----
+  { name = "Scale AI", ats = "greenhouse", slug = "scaleai", tags = ["ai"] },
+  { name = "Invisible Technologies", ats = "greenhouse", slug = "invisibletech", tags = ["ai"] },
+  { name = "Mercor", ats = "ashby", slug = "mercor", tags = ["ai"] },
+  { name = "Handshake (AI)", ats = "ashby", slug = "handshake", tags = ["ai"] },
+  { name = "Turing", ats = "greenhouse", slug = "turing", tags = ["ai"] },
+  { name = "Snorkel AI", ats = "greenhouse", slug = "snorkelai", tags = ["ai"] },
+  { name = "Labelbox", ats = "greenhouse", slug = "labelbox", tags = ["ai"] },
+  { name = "Prolific", ats = "greenhouse", slug = "prolific", tags = ["ai"] },
+  { name = "Toloka", ats = "greenhouse", slug = "toloka", tags = ["ai"] },
+  { name = "Appen", ats = "greenhouse", slug = "appen", tags = ["ai"] },
+  { name = "Remotasks", ats = "greenhouse", slug = "remotasks", tags = ["ai"] },
+
+  # ---- AI labs and AI companies (many have NYC offices) ----
+  { name = "Anthropic", ats = "greenhouse", slug = "anthropic", tags = ["ai"] },
+  { name = "OpenAI", ats = "ashby", slug = "openai", tags = ["ai"] },
+  { name = "Cohere", ats = "ashby", slug = "cohere", tags = ["ai"] },
+  { name = "Perplexity", ats = "ashby", slug = "perplexity", tags = ["ai"] },
+  { name = "ElevenLabs", ats = "ashby", slug = "elevenlabs", tags = ["ai"] },
+  { name = "Harvey", ats = "ashby", slug = "harvey", tags = ["ai"] },
+  { name = "Sierra", ats = "ashby", slug = "sierra", tags = ["ai"] },
+  { name = "Hugging Face", ats = "workable", slug = "huggingface", tags = ["ai"] },
+  { name = "Notion", ats = "ashby", slug = "notion", tags = ["ai"] },
+  { name = "Datadog (NYC HQ)", ats = "greenhouse", slug = "datadog", tags = ["ai"] },
+  { name = "MongoDB (NYC HQ)", ats = "greenhouse", slug = "mongodb", tags = ["ai"] },
+  { name = "Duolingo (NYC office)", ats = "greenhouse", slug = "duolingo", tags = ["ai"] },
+  { name = "Squarespace (NYC HQ)", ats = "greenhouse", slug = "squarespace", tags = [] },
+  { name = "Spotify (NYC office)", ats = "lever", slug = "spotify", tags = [] },
+]

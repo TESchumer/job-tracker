@@ -1,0 +1,1 @@
+Your Job Tracker now updates itself from GitHub.
