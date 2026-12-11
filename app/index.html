@@ -322,7 +322,7 @@ let fits = {}, profile = "", sample = null, busy = {};
 const DEFAULT_PROFILE = "";
 // Copies made in someone else's Claude update from this public GitHub repository ("owner/name").
 const GITHUB_REPO = "TESchumer/job-tracker";
-const APP_VERSION = "cba8aa816986";  // stamped when the app is built for GitHub
+const APP_VERSION = "e42fd51e858e";  // stamped when the app is built for GitHub
 // the page wrapper the artifact service adds; a page that saves itself sends it too
 const SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const GH = path => `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${path}`;
@@ -869,7 +869,8 @@ $("sForm").addEventListener("submit", async e => {
   if (!s.location.keywords.length && (s.setup.hybrid || s.setup.inperson)) { showTab("loc"); $("s-msg").textContent = "Add at least one place for hybrid or in-person jobs, or turn those off under Work setup."; return; }
   settings = s; profile = $("p-text").value.trim(); render();
   $("sSave").textContent = "Saving…";
-  if (db) try { await db.doc(P.settings()).set(s); await db.doc(P.profile()).set({text: profile, updatedAt: Date.now()}); } catch (er) { fail(er); }
+  if (!db) { $("sSave").textContent = "Save settings"; $("s-msg").textContent = "Not saved: this copy can't save yet (see the note at the top of the page)."; return; }
+  try { await db.doc(P.settings()).set(s); await db.doc(P.profile()).set({text: profile, updatedAt: Date.now()}); } catch (er) { fail(er); $("sSave").textContent = "Save settings"; $("s-msg").textContent = "Not saved. Try again."; return; }
   onSettingsSaved?.();
   $("sSave").textContent = "Saved ✓"; $("s-msg").textContent = "Your next search uses these settings.";
   setTimeout(() => { if (sdlg.open) sdlg.close(); }, 900);
@@ -932,7 +933,7 @@ render();
   db = await window.claude?.use?.("db");
   const user = await window.claude?.use?.("user");
   const uid = await user?.id?.().catch(() => null);
-  if (!db || !uid) { loaded = true; setSub(); document.getElementById("warn").innerHTML = `<div class="warn">Sign in to Claude to save your settings and jobs. Changes in this view won't be kept.</div>`; db = null; render(); return; }
+  if (!db || !uid) { loaded = true; setSub(); document.getElementById("warn").innerHTML = `<div class="warn"><b>This copy can't save anything yet.</b> ${!window.claude?.use ? "Open it inside Claude (signed in)." : "It was published without saving turned on. In the Claude chat that made it, ask: <i>Republish this artifact with these capabilities: db with the rules [{\"path\":\"\",\"read\":\"owner\",\"write\":\"owner\"},{\"path\":\"data/users/{self}\",\"read\":\"interact\",\"write\":\"interact\"}], plus desktop, sample, user and artifact.</i>"}</div>`; db = null; render(); return; }
   U = "data/users/" + uid + "/";
   const t = setTimeout(() => { document.getElementById("warn").innerHTML = `<div class="warn">Still loading your saved jobs…</div>`; }, 10000);
   db.collection(P.tracker()).onSnapshot(snap => {

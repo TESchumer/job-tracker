@@ -1,1 +1,1 @@
-Your Job Tracker now updates itself from GitHub.
+Settings now say clearly when a copy can't save.
