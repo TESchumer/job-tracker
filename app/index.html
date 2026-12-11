@@ -247,8 +247,8 @@ dialog input,dialog select{width:100%;font:16px inherit;font-family:inherit;padd
         <button type="button" class="b apply big" id="s-suggest">✨ Fill in my settings from my resume</button>
       </section>
       <section data-panel="loc" hidden>
-        <label for="s-label">Your city (short name)</label><input id="s-label" placeholder="NYC">
-        <label>Places where you'd work in person or hybrid</label><div class="chips" data-chips="places" data-ph="Add a place, e.g. brooklyn"></div>
+        <label for="s-label">Your town or city (short name)</label><input id="s-label" placeholder="NYC">
+        <label>Towns or cities where you'd work in person or hybrid</label><div class="chips" data-chips="places" data-ph="Add a place, e.g. brooklyn"></div>
         <div class="hint">Matched against each job's location. Type a place and press Enter.</div>
         <div class="warn" id="s-placeerr" hidden><b>Add at least one place before saving.</b> Type a city or neighborhood above, such as "Denver", and press Enter. Only want remote jobs? Turn off Hybrid and In person under <button type="button" class="link" id="s-gosetup">Work setup &amp; pay</button> instead.</div>
         <label>Places to leave out</label><div class="chips" data-chips="exclude" data-ph="Add a place to skip"></div>
@@ -257,8 +257,8 @@ dialog input,dialog select{width:100%;font:16px inherit;font-family:inherit;padd
       <section data-panel="setup" hidden>
         <label>Which jobs to include</label>
         <div class="sw"><label><input type="checkbox" role="switch" id="s-remote"><span></span>Remote</label>
-          <label><input type="checkbox" role="switch" id="s-hybrid"><span></span>Hybrid in your city</label>
-          <label><input type="checkbox" role="switch" id="s-inperson"><span></span>In person in your city</label>
+          <label><input type="checkbox" role="switch" id="s-hybrid"><span></span>Hybrid in your area</label>
+          <label><input type="checkbox" role="switch" id="s-inperson"><span></span>In person in your area</label>
           <label><input type="checkbox" role="switch" id="s-anywhere"><span></span>Remote jobs open only to other countries</label></div>
         <label for="s-pay">Minimum yearly pay</label><select id="s-pay"></select>
         <div class="hint">Jobs that list a range below this are hidden. Jobs with no pay listed are kept.</div>
@@ -323,7 +323,7 @@ let fits = {}, profile = "", sample = null, busy = {};
 const DEFAULT_PROFILE = "";
 // Copies made in someone else's Claude update from this public GitHub repository ("owner/name").
 const GITHUB_REPO = "TESchumer/job-tracker";
-const APP_VERSION = "aaf98a4e2249";  // stamped when the app is built for GitHub
+const APP_VERSION = "5736b6c11f2f";  // stamped when the app is built for GitHub
 // the page wrapper the artifact service adds; a page that saves itself sends it too
 const SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const GH = path => `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${path}`;
@@ -847,6 +847,13 @@ function fillSettings(s) {
 }
 function readSettings() {
   readTracks();
+  // keep anything typed in a tag box but not yet turned into a tag (Enter not pressed)
+  document.querySelectorAll("[data-chips]").forEach(el => { const inp = el.querySelector("input"), key = el.dataset.chips;
+    if (!inp || !inp.value.trim() || !chipVals[key]) return;
+    inp.value.split(/[\n;]/).map(x => x.trim()).filter(Boolean).forEach(x => { if (!chipVals[key].includes(x)) chipVals[key].push(x); });
+    chipBox(el, key, chipVals[key]); });
+  // a town typed only in "Your town or city" also counts as a place
+  if (!(chipVals.places || []).length && $("s-label").value.trim()) setChips("places", [$("s-label").value.trim()]);
   const base = settings || DEFAULT_SETTINGS, lc = a => a.map(x => x.toLowerCase());
   return {...base, name: $("s-name").value.trim(), summary: $("s-summary").value.trim(),
     location: {label: $("s-label").value.trim(), keywords: lc(chipsOf("places")), exclude: lc(chipsOf("exclude")), nearby: lc(chipsOf("nearby"))},

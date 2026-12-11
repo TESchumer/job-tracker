@@ -1,1 +1,1 @@
-Settings explain what's missing when they can't be saved.
+Places you type are kept even if you don't press Enter.
