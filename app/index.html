@@ -323,7 +323,7 @@ let fits = {}, profile = "", sample = null, busy = {};
 const DEFAULT_PROFILE = "";
 // Copies made in someone else's Claude update from this public GitHub repository ("owner/name").
 const GITHUB_REPO = "TESchumer/job-tracker";
-const APP_VERSION = "db73be389def";  // stamped when the app is built for GitHub
+const APP_VERSION = "dfaf6dffd211";  // stamped when the app is built for GitHub
 // the page wrapper the artifact service adds; a page that saves itself sends it too
 const SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const GH = path => `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${path}`;
@@ -957,7 +957,14 @@ render();
   db.collection(P.fits()).onSnapshot(snap => { const n = {}; snap.docs.forEach(d => n[d.id] = d.data()); fits = n; render(); }, () => {});
   // morning search results, saved in chunks (c0, c1, ...) plus "run" (time, stats, open postings)
   db.collection(P.cloud()).onSnapshot(snap => {
-    const docs = snap.docs.map(d => [d.id, d.data()]), run = docs.find(([id]) => id === "run");
+    // Each morning saves a new set named "d<UTC time>-c0".."-run" (new documents need no approval).
+    // Show the newest complete set, fall back to the old fixed names, and tidy up older sets.
+    const all = snap.docs.map(d => [d.id, d.data()]);
+    const stamps = [...new Set(all.map(([id]) => (id.match(/^(d\d{8,14})-run$/) || [])[1]).filter(Boolean))].sort();
+    const latest = stamps[stamps.length - 1];
+    const docs = latest ? all.filter(([id]) => id.startsWith(latest + "-")).map(([id, d]) => [id.slice(latest.length + 1), d]) : all;
+    const run = docs.find(([id]) => id === "run");
+    if (latest) all.forEach(([id]) => { if (!id.startsWith(latest + "-")) db.collection(P.cloud()).doc(id).delete().catch(() => {}); });
     baseJobs = docs.filter(([id]) => /^c\d+$/.test(id)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1)).flatMap(([, d]) => d.jobs || []);
     cloudRun = run ? run[1] : null;
     (cloudRun?.alive || []).forEach(x => aliveSet.add(x)); (cloudRun?.checked || []).forEach(x => checkedSet.add(x));
